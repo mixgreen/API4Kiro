@@ -2341,32 +2341,65 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <style>
-  :root {
-    --fg: var(--vscode-foreground);
-    --muted: var(--vscode-descriptionForeground, #8b8b8b);
-    --card: var(--vscode-editorWidget-background, #1e1e1e);
-    --card2: var(--vscode-editor-background, #181818);
-    --border: var(--vscode-panel-border, #333);
-    /* 主色：荧光紫。不再跟 Kiro 主题的按钮紫（偏暗沉）走，面板有自己的一套霓虹调：
-       --accent 做实色填充（Tab/按钮/开关/胶囊），--accent-rgb 拿去调各种半透明底与光晕，
-       --accent-edge 是光晕描边用的更亮一档的霓虹边。 */
-    --accent: #a66cff;
-    --accent-fg: #fff;
-    --accent-hover: #b98aff;
-    --accent-rgb: 166,108,255;
-    --accent-edge: 210,190,255;
-    /* 黄昏色系（运行中徽章用）：琥珀 / 玫红，往主题紫过渡 */
-    --dusk-amber: 255,170,80;
-    --dusk-rose: 255,110,150;
-    --ghost-bg: var(--vscode-button-secondaryBackground, rgba(255,255,255,.06));
+  body {
+    --fg: var(--vscode-foreground, #e5e7eb);
+    --muted: var(--vscode-descriptionForeground, #b6becd);
+    --card: var(--vscode-editorWidget-background, #25262b);
+    --card2: var(--vscode-editor-background, #1e1f24);
+    --border: var(--vscode-panel-border, #475569);
+    --input-bg: var(--vscode-input-background, var(--card2));
+    --input-fg: var(--vscode-input-foreground, var(--fg));
+    --input-border: var(--vscode-input-border, var(--border));
+    --ghost-bg: var(--vscode-button-secondaryBackground, var(--card2));
     --ghost-fg: var(--vscode-button-secondaryForeground, var(--fg));
-    --input-bg: var(--vscode-input-background);
-    --input-fg: var(--vscode-input-foreground);
-    --input-border: var(--vscode-input-border, #555);
-    --green: #3fb950; --yellow: #d29922; --red: #f85149;
+    --hover-bg: var(--vscode-list-hoverBackground, #30333a);
+    --accent: #c4b5fd;
+    --accent-fg: #24133e;
+    --accent-hover: #ddd6fe;
+    --accent-rgb: 196,181,253;
+    --accent-edge: 216,196,255;
+    --selection-bg: #302444;
+    --selection-fg: #e9d5ff;
+    --focus-border: var(--vscode-focusBorder, #c4b5fd);
+    --tooltip-bg: var(--vscode-editorHoverWidget-background, var(--card));
+    --tooltip-fg: var(--vscode-editorHoverWidget-foreground, var(--fg));
+    --tooltip-border: var(--vscode-editorHoverWidget-border, var(--border));
+    --green: #86efac; --yellow: #facc7e; --red: #fca5a5;
+    --reason-fg: #fed7aa; --reason-bg: #382718;
+    --vision-fg: #a5f3fc; --vision-bg: #183035;
+    --danger-button: #b42318;
+  }
+  body.vscode-light, body.vscode-high-contrast-light {
+    --fg: var(--vscode-foreground, #171a21);
+    --muted: var(--vscode-descriptionForeground, #475569);
+    --card: var(--vscode-editorWidget-background, #ffffff);
+    --card2: var(--vscode-editor-background, #f8fafc);
+    --border: var(--vscode-panel-border, #cbd5e1);
+    --hover-bg: var(--vscode-list-hoverBackground, #edf2f7);
+    --accent: #6d28d9;
+    --accent-fg: #ffffff;
+    --accent-hover: #5b21b6;
+    --accent-rgb: 109,40,217;
+    --accent-edge: 109,40,217;
+    --selection-bg: #f1eafe;
+    --selection-fg: #5b21b6;
+    --focus-border: var(--vscode-focusBorder, #6d28d9);
+    --green: #166534; --yellow: #854d0e; --red: #991b1b;
+    --reason-fg: #7c2d12; --reason-bg: #fff4e5;
+    --vision-fg: #155e75; --vision-bg: #e8f7fa;
+  }
+  body.vscode-high-contrast, body.vscode-high-contrast-light {
+    --accent: var(--vscode-button-background, var(--fg));
+    --accent-fg: var(--vscode-button-foreground, var(--card));
+    --accent-hover: var(--vscode-button-hoverBackground, var(--accent));
+    --selection-bg: var(--vscode-list-activeSelectionBackground, var(--card));
+    --selection-fg: var(--vscode-list-activeSelectionForeground, var(--fg));
+    --border: var(--vscode-contrastBorder, var(--fg));
+    --input-border: var(--border);
+    --focus-border: var(--vscode-focusBorder, var(--vscode-contrastActiveBorder, var(--fg)));
   }
   * { box-sizing: border-box; }
-  body { font-family: var(--vscode-font-family); font-size: 13px; color: var(--fg); padding: 10px; }
+  body { font-family: var(--vscode-font-family, system-ui, sans-serif); font-size: 13px; color: var(--fg); background:var(--vscode-sideBar-background, var(--card)); padding: 10px; }
   h3 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .3px; }
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
   .cardhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px; }
@@ -2376,7 +2409,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .hdr .badge { flex:none; margin-left:auto; }
   .switch-wrap { display:inline-flex; align-items:center; gap:6px; flex:none; }
   .switch-lbl { font-size:12px; font-weight:700; color:var(--muted); transition:color .2s; white-space:nowrap; }
-  .switch-lbl.on { color:rgb(var(--accent-edge)); text-shadow:0 0 8px rgba(var(--accent-rgb),.5); }
+  .switch-lbl.on { color:rgb(var(--accent-edge));  }
 
   /* 顶栏阶梯响应式收缩 */
   @container (max-width: 290px) {
@@ -2396,16 +2429,15 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .prow { display: flex; align-items: center; gap: 9px; padding: 9px 10px; cursor: pointer; }
   .prow:hover { background: rgba(255,255,255,.03); }
   .pdot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--muted); }
-  .pdot.ok { background: var(--green); box-shadow: 0 0 6px rgba(63,185,80,.5); }
-  .pdot.idle { background: var(--yellow); box-shadow: 0 0 6px rgba(210,153,34,.5); }
-  .pdot.off { background: var(--red); box-shadow: 0 0 6px rgba(248,81,73,.5); }
-  /* Provider 首字母 logo：荧光紫——亮紫字、实一点的紫底、一圈细描边加柔光，深色底上也跳得出来 */
-  /* 头像基座：统一一套霓虹线条感——不填底色，只有荧光紫的线 + 光晕（光晕用 filter 打在外层，贴着形状走） */
-  .picon { width: 22px; height: 22px; border-radius: 50%; flex:none; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; color: rgb(var(--accent-edge)); background:transparent; filter: drop-shadow(0 0 2px rgba(var(--accent-rgb),.95)) drop-shadow(0 0 6px rgba(var(--accent-rgb),.55)); }
-  /* 首字母 monogram：一圈细环 + 一个字母，环和字同色同光，像霓虹灯管弯出来的 */
-  .picon.mono { border:1.5px solid rgba(var(--accent-edge),.9); font-size:11px; font-weight:700; line-height:1; letter-spacing:0; font-family: ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif; }
+  .pdot.ok { background: var(--green); }
+  .pdot.idle { background: var(--yellow); }
+  .pdot.off { background: var(--red); }
+  /* 提供商 Logo 继承中性主题前景。 */
+  .picon { width:22px; height:22px; border-radius:50%; flex:none; display:inline-flex; align-items:center; justify-content:center; color:var(--muted); background:transparent; }
+  /* 首字母占位沿用同色描边。 */
+  .picon.mono { border:1px solid currentColor; font-size:11px; font-weight:700; line-height:1; letter-spacing:0; font-family: ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif; }
   /* 厂商原标 / 手选线稿：SVG 当 alpha 蒙版，颜色由底色给 */
-  .picon.logo .pmask { display:block; width:82%; height:82%; background: rgb(var(--accent-edge)); -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; -webkit-mask-position:center; mask-position:center; -webkit-mask-size:contain; mask-size:contain; }
+  .picon.logo .pmask { display:block; width:82%; height:82%; background: currentColor; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; -webkit-mask-position:center; mask-position:center; -webkit-mask-size:contain; mask-size:contain; }
   .picon.logo.glyph .pmask { width:78%; height:78%; }
   /* 彩色位图标（CC Switch 官方标）：不套霓虹处理，原色显示 */
   .picon.img { background:transparent; border:none; box-shadow:none; filter:none; }
@@ -2413,8 +2445,6 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   /* 按钮里的 CC Switch 官方彩标：原色 <img>，按钮底色改成深青，好让橙 / 黄 / 青三色的星芒标立得住 */
   .btn .ico .cclogo { width:18px; height:18px; display:block; object-fit:contain; }
   /* 统一占位标（没有官方标的厂商）：同一色系但收一档亮度，别抢真标的风头 */
-  .picon.logo.generic .pmask { background:rgba(var(--accent-edge),.78); }
-  .picon.logo.generic { filter: drop-shadow(0 0 2px rgba(var(--accent-rgb),.6)) drop-shadow(0 0 5px rgba(var(--accent-rgb),.3)); }
   /* 头像选择器：当前头像一条 + 线稿格子 */
   .ipick { margin-top:4px; }
   .ipick-cur { display:flex; align-items:center; gap:8px; width:100%; box-sizing:border-box; padding:5px 8px; border-radius:8px; cursor:pointer; background:var(--input-bg); color:var(--fg); border:1px solid var(--input-border); font:inherit; font-size:12px; text-align:left; }
@@ -2425,7 +2455,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .ipick-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(30px, 1fr)); gap:4px; margin-top:6px; padding:6px; border:1px solid var(--border); border-radius:8px; background:var(--card2); max-height:168px; overflow:auto; }
   .ipick-cell { display:inline-flex; align-items:center; justify-content:center; width:100%; aspect-ratio:1; box-sizing:border-box; padding:0; border-radius:7px; border:1px solid transparent; background:transparent; cursor:pointer; }
   .ipick-cell:hover { background:rgba(var(--accent-rgb),.12); }
-  .ipick-cell.sel { border-color:rgba(var(--accent-rgb),.7); background:rgba(var(--accent-rgb),.16); box-shadow:0 0 8px rgba(var(--accent-rgb),.35); }
+  .ipick-cell.sel { border-color:rgba(var(--accent-rgb),.7); background:rgba(var(--accent-rgb),.16);  }
   .ipick-cell .picon { width:20px; height:20px; font-size:10px; }
   .ptitle { flex: 1; min-width: 0; }
   .ptitle .n { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2436,8 +2466,8 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .pbody.collapsed { display: none; }
   .seg { display:flex; gap:0; border:1px solid var(--input-border); border-radius:7px; overflow:hidden; }
   .seg button { flex:1; padding:7px 6px; font-size:11px; background: var(--input-bg); color: var(--muted); border:none; cursor:pointer; }
-  /* 分段切换按钮（用量范围：今天/7天/30天/全部）选中态：浅紫色半透明渐变底 + 微光描边 + 柔和光晕 */
-  .seg button.sel { background:linear-gradient(135deg, rgba(166,108,255,.32) 0%, rgba(120,68,220,.24) 100%); color:#ffffff; font-weight:600; box-shadow:0 0 12px rgba(var(--accent-rgb),.32), inset 0 0 6px rgba(var(--accent-rgb),.15); text-shadow:0 0 8px rgba(var(--accent-rgb),.5); }
+  /* 选中用量范围以主题文字、填色和描边标记。 */
+  .seg button.sel { background:var(--selection-bg); color:var(--selection-fg); font-weight:600; box-shadow:inset 0 0 0 1px var(--focus-border); }
 
   /* 模型能力清单 */
   .models { margin-top: 8px; border-top:1px dashed var(--border); }
@@ -2456,18 +2486,18 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .cap.auto .st { font-weight:600; }
   .cap.auto.auto-on .st { color: var(--green); }
   .cap.auto.auto-off .st { color: var(--red); }
-  .cap.reason { background: rgba(255,166,87,.14); color: #ffb26b; border-color: rgba(255,166,87,.45); cursor:default; }
-  .cap.vision { background: rgba(57,197,207,.14); color: #5fd4dc; border-color: rgba(57,197,207,.45); cursor:default; }
-  .cap.on.reason { background: rgba(255,166,87,.2); color: #ffb26b; border-color: rgba(255,166,87,.6); cursor:pointer; }
-  .cap.on.vision { background: rgba(57,197,207,.2); color: #5fd4dc; border-color: rgba(57,197,207,.6); cursor:pointer; }
+  .cap.reason { background:var(--reason-bg); color:var(--reason-fg); border-color:var(--reason-fg); cursor:default; }
+  .cap.vision { background:var(--vision-bg); color:var(--vision-fg); border-color:var(--vision-fg); cursor:default; }
+  .cap.on.reason { background:var(--reason-bg); color:var(--reason-fg); border-color:var(--reason-fg); cursor:pointer; }
+  .cap.on.vision { background:var(--vision-bg); color:var(--vision-fg); border-color:var(--vision-fg); cursor:pointer; }
   /* 每行「上下文」下拉（4.13.55）：与能力胶囊同高同圆角，原生 select 去掉系统外观、右侧画一枚小箭头；有用户覆盖时描边泛紫。
      宽度写死 66px：原生 select 会按最宽的 option / optgroup 标签（「自动 · 渠道 /models 字段」）撑开，显示文案其实只有 4–5 个字符（200K / 1.3M），
      不钉宽度它就把窄面板里的模型名挤没了。 */
   .ctxsel { appearance:none; -webkit-appearance:none; display:inline-block; font-size:10px; line-height:1.3; padding:2px 15px 2px 6px; border-radius:5px; border:1px solid var(--border); background: var(--input-bg); color: var(--muted); cursor:pointer; flex:none; width:66px; max-width:66px; box-sizing:border-box; font-family:inherit; outline:none; user-select:none; position:relative;
     background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: right 8px center, right 4px center; background-size: 4px 4px, 4px 4px; background-repeat:no-repeat; }
   .ctxsel:hover { color: var(--fg); border-color: rgba(var(--accent-rgb),.6); }
-  .ctxsel.ov { color: rgb(214,196,255); border-color: rgba(var(--accent-rgb),.55); background-color: rgba(var(--accent-rgb),.12); }
-  .ctxsel option, .ctxsel optgroup { background: var(--vscode-dropdown-background, #1e1e1e); color: var(--vscode-dropdown-foreground, #ccc); }
+  .ctxsel.ov { color:var(--selection-fg); border-color:var(--focus-border); background-color:var(--selection-bg); }
+  .ctxsel option, .ctxsel optgroup { background: var(--vscode-dropdown-background, var(--card)); color: var(--vscode-dropdown-foreground, var(--fg)); }
   .ctxsel optgroup { font-style: normal; font-weight: 600; color: var(--muted); }
   .mfoot { font-size:10px; color: var(--muted); margin-top:6px; line-height:1.5; }
   .row { display: flex; align-items: center; justify-content: space-between; padding: 3px 0; gap: 8px; }
@@ -2496,18 +2526,18 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   /* 精美荧光浅紫自定义下拉框组件（替换浏览器原生刺眼蓝底弹出菜单） */
   .csel { position:relative; width:100%; user-select:none; }
   .csel-trigger { display:flex; align-items:center; justify-content:space-between; width:100%; padding:8px 12px; border:1px solid var(--input-border); border-radius:7px; background:var(--input-bg); color:var(--input-fg); font-size:13px; cursor:pointer; transition:all .15s; box-sizing:border-box; }
-  .csel-trigger:hover, .csel.open .csel-trigger { border-color:rgba(var(--accent-rgb),.75); box-shadow:0 0 10px rgba(var(--accent-rgb),.25); }
+  .csel-trigger:hover, .csel.open .csel-trigger { border-color:rgba(var(--accent-rgb),.75);  }
   .csel-trigger .csel-label { flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; }
   .csel-trigger .csel-arrow { width:7px; height:7px; border-right:1.5px solid var(--muted); border-bottom:1.5px solid var(--muted); transform:translateY(-2px) rotate(45deg); transition:transform .2s; flex:none; margin-left:8px; }
   .csel.open .csel-trigger .csel-arrow { transform:translateY(2px) rotate(-135deg); border-color:var(--accent); }
-  .csel-menu { position:absolute; left:0; right:0; top:calc(100% + 4px); z-index:1000; background:linear-gradient(180deg, rgba(30,22,46,.98) 0%, rgba(20,14,32,.99) 100%); border:1px solid rgba(var(--accent-edge),.6); border-radius:8px; box-shadow:0 12px 32px rgba(0,0,0,.7), 0 0 16px rgba(var(--accent-rgb),.32); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); padding:4px; max-height:220px; overflow-y:auto; display:none; }
+  .csel-menu { position:absolute; left:0; right:0; top:calc(100% + 4px); z-index:1000; background:var(--card); color:var(--fg); border:1px solid var(--border); border-radius:8px; box-shadow:0 8px 20px rgba(0,0,0,.16); padding:4px; max-height:220px; overflow-y:auto; display:none; }
   .csel.open .csel-menu { display:block; animation:csel-pop .15s ease-out; }
   @keyframes csel-pop { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:translateY(0); } }
   .csel-opt { padding:7px 10px; border-radius:6px; font-size:12px; color:var(--fg); cursor:pointer; transition:all .12s; display:flex; align-items:center; justify-content:space-between; margin-bottom:2px; }
   .csel-opt:last-child { margin-bottom:0; }
-  .csel-opt:hover { background:rgba(var(--accent-rgb),.2); color:#ffffff; }
-  /* 选中的选项：浅紫色半透明荧光发光底 + 霓虹亮紫描边 + 柔和外发光晕，彻底替换刺眼系统蓝 */
-  .csel-opt.sel { background:linear-gradient(135deg, rgba(166,108,255,.36) 0%, rgba(120,68,220,.28) 100%); color:#ffffff; font-weight:600; border:1px solid rgba(var(--accent-edge),.75); box-shadow:0 0 12px rgba(var(--accent-rgb),.35), inset 0 0 6px rgba(var(--accent-rgb),.18); text-shadow:0 0 6px rgba(var(--accent-rgb),.6); }
+  .csel-opt:hover { background:var(--hover-bg); color:var(--fg); }
+  /* 选项的文字与选中底色成对。 */
+  .csel-opt.sel { background:var(--selection-bg); color:var(--selection-fg); font-weight:600; box-shadow:inset 0 0 0 1px var(--focus-border); }
 
   /* Provider 探测工具：测延迟 / 拉取模型 / 测活 */
   .tools { display:flex; align-items:center; gap:6px; margin-top:10px; flex-wrap:wrap; }
@@ -2562,25 +2592,17 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
 
   .badge { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; white-space:nowrap; }
   .badge-on { background: rgba(63,185,80,.16); color: var(--green); }
-  /* 运行中徽章胶囊：从左到右紫到黑渐变毛玻璃风格，整颗带荧光微光晕 */
-  .badge.badge-on {
-    display:inline-flex; align-items:center; padding:2px 9px; line-height:14px; font-size:10.5px; color:#ffffff;
-    background:linear-gradient(90deg, rgba(166,108,255,.45) 0%, rgba(120,65,210,.30) 45%, rgba(20,14,32,.72) 100%);
-    border:1px solid rgba(var(--accent-edge),.72);
-    border-radius:20px;
-    box-shadow:0 2px 10px rgba(0,0,0,.45), 0 0 14px rgba(var(--accent-rgb),.35), inset 0 0 8px rgba(255,255,255,.15);
-    backdrop-filter:blur(10px);
-    -webkit-backdrop-filter:blur(10px);
-  }
+  /* 运行状态用实底和边框。 */
+  .badge.badge-on { display:inline-flex; align-items:center; padding:2px 9px; line-height:14px; font-size:10.5px; color:var(--fg); background:var(--card); border:1px solid var(--border); }
   .badge .bi { display:inline-flex; align-items:center; gap:3px; margin:0; border:none; }
   .badge .bi .ico { display:inline-flex; width:11px; height:11px; flex:none; }
   .badge .bi .ico svg { width:11px; height:11px; }
   .badge .bi b { font-weight:700; font-variant-numeric:tabular-nums; }
   .badge .bi .lbl { font-weight:500; opacity:.9; }
-  .badge .bi-p { color:#5eead4; text-shadow:0 0 6px rgba(94,234,212,.55); }
-  .badge .bi-m { color:#fde68a; text-shadow:0 0 6px rgba(245,158,11,.45); }
+  .badge .bi-p { color:var(--muted); }
+  .badge .bi-m { color:var(--muted); }
   /* 两段之间一条竖向细分割线，把一个胶囊分成两格 */
-  .badge .sep { display:inline-block; width:1px; height:11px; margin:0 7px; background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.45), rgba(255,255,255,.05)); flex:none; }
+  .badge .sep { display:inline-block; width:1px; height:11px; margin:0 7px; background:var(--border); flex:none; }
   .badge-off { background: rgba(248,81,73,.16); color: var(--red); }
   .badge-idle { background: rgba(210,153,34,.16); color: var(--yellow); }
   .badge-name { background: rgba(var(--accent-rgb),.16); color: var(--accent); }
@@ -2605,7 +2627,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .switch input { opacity: 0; width: 0; height: 0; }
   .slider { position: absolute; inset: 0; cursor: pointer; background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 12px; transition: .2s; }
   .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 2px; top: 2px; background: var(--muted); border-radius: 50%; transition: .2s; }
-  .switch input:checked + .slider { background: var(--accent); box-shadow: 0 0 8px rgba(var(--accent-rgb),.5); }
+  .switch input:checked + .slider { background: var(--accent);  }
   .switch input:checked + .slider:before { transform: translateX(18px); background: var(--accent-fg); }
 
   select { width:100%; padding:8px 10px; border:1px solid var(--input-border); border-radius:7px; background: var(--input-bg); color: var(--input-fg); font-size:12px; }
@@ -2613,10 +2635,10 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .muted { color: var(--muted); font-size: 11px; }
   .hint { font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
   .hidden { display: none !important; }
-  /* 底部提示条：底色半透明 + 毛玻璃透出底下的列表，文字保持全不透明可读 */
-  .toast { position: fixed; left: 10px; right: 10px; bottom: 10px; padding: 9px 12px; border-radius: 7px; color: #fff; font-size: 12px; opacity: 0; transition: .25s; pointer-events: none; text-align: center; z-index: 99; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  /* 操作结果用实底，避免下方内容影响对比度。 */
+  .toast { position: fixed; left: 10px; right: 10px; bottom: 10px; padding: 9px 12px; border-radius: 7px; color: #fff; font-size: 12px; opacity: 0; transition: .25s; pointer-events: none; text-align: center; z-index: 99;   }
   .toast.show { opacity: 1; }
-  .toast.ok { background: rgba(46,160,67,.82); } .toast.error { background: rgba(218,54,51,.82); }
+  .toast.ok { background:#166534; } .toast.error { background:#b42318; }
 
   /* Kilo 式列表行：图标 + 名字/副标题 + 右侧按钮/开关 */
   .lrow { display:flex; align-items:center; gap:8px; padding:11px 0; border-bottom:1px solid var(--border); min-width:0; }
@@ -2658,7 +2680,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   #providers.sorting .lrow.dragging { transition:none; }
   #providers.sorting .lrow.dropping { transition:transform .2s cubic-bezier(.2,.8,.2,1); }
   .lrow.dragging, .lrow.dropping { position:relative; z-index:5; background:var(--card); border-bottom-color:transparent; border-radius:10px; padding-left:8px; padding-right:8px; margin-left:-8px; margin-right:-8px;
-    box-shadow:0 10px 28px rgba(0,0,0,.55), 0 0 0 1px rgba(var(--accent-edge),.6), 0 0 16px rgba(var(--accent-rgb),.35); }
+     }
   .lrow.dragging .grip { opacity:.9; cursor:grabbing; }
   body.nosel, body.nosel * { user-select:none !important; }
   /* 截断文字悬停滚动中：去掉省略号让末尾露出来 */
@@ -2689,7 +2711,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .lrow .ln .nm { flex:1 1 auto; min-width:40%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .latpill { flex:none; font-size:10px; font-weight:600; padding:1px 5px; border-radius:4px; border:1px solid var(--border); color:var(--muted); white-space:nowrap; max-width:50%; overflow:hidden; text-overflow:ellipsis; }
   .latpill.ok { color:var(--green); border-color:rgba(63,185,80,.4); background:rgba(63,185,80,.1); }
-  .latpill.warn { color:var(--yellow); border-color:rgba(210,153,34,.5); background:rgba(210,153,34,.12); box-shadow:0 0 6px rgba(210,153,34,.2); }
+  .latpill.warn { color:var(--yellow); border-color:rgba(210,153,34,.5); background:rgba(210,153,34,.12); }
   .latpill.bad { color:var(--red); border-color:rgba(248,81,73,.4); background:rgba(248,81,73,.08); }
   .latpill.run { color:var(--accent); border-color:rgba(var(--accent-rgb),.4); }
   /* 登录失效 / 异常状态提示：纯文字无边框无背景，红/橙色，加文字不加框 */
@@ -2718,7 +2740,6 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .modal > .mbody { flex:1 1 auto; min-height:0; overflow:auto; margin:0 -6px; padding:0 6px 2px; }
   /* 拉伸后：尺寸由行内样式钉死，多出的内容不外溢 */
   .modal.resized { overflow:hidden; }
-  .modal.resizing { box-shadow:0 12px 40px rgba(0,0,0,.5), 0 0 0 1px rgba(var(--accent-rgb),.6), 0 0 18px rgba(var(--accent-rgb),.35); }
   /* 确认框：窄一点、随遮罩垂直居中，两个按钮等宽 */
   .modal.confirm { max-width:320px; margin-top:0; }
   .modal.confirm .mdesc { margin-bottom:4px; }
@@ -2736,7 +2757,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .ubar { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
   .ubar .seg { flex:1; }
   #uRefresh { width:32px; height:32px; border-radius:7px; background:var(--input-bg); border:1px solid var(--input-border); color:var(--muted); font-size:15px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; flex:none; transition:all .15s; }
-  #uRefresh:hover { border-color:var(--accent); color:var(--fg); background:rgba(var(--accent-rgb),.1); box-shadow:0 0 10px rgba(var(--accent-rgb),.35); }
+  #uRefresh:hover { border-color:var(--accent); color:var(--fg); background:rgba(var(--accent-rgb),.1);  }
 
   /* 1. 综合用量统计顶栏大卡片 (Hero 指标与维度指标合二为一) */
   .ustats-head { display:flex; align-items:center; gap:8px; margin:4px 0 8px; }
@@ -2760,7 +2781,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .ucard-heatmap .cardhead { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
   .useg-hm, .useg-curve, .useg-dim, .useg-sk { display:inline-flex; gap:0; border:1px solid var(--input-border); border-radius:6px; overflow:hidden; flex:none; }
   .useg-hm button, .useg-curve button, .useg-dim button, .useg-sk button { padding:4px 8px; font-size:10px; background:var(--input-bg); color:var(--muted); border:none; cursor:pointer; white-space:nowrap; flex:none; }
-  .useg-hm button.sel, .useg-curve button.sel, .useg-dim button.sel, .useg-sk button.sel { background:linear-gradient(135deg, rgba(166,108,255,.32) 0%, rgba(120,68,220,.24) 100%); color:#ffffff; font-weight:600; box-shadow:0 0 10px rgba(var(--accent-rgb),.3); text-shadow:0 0 6px rgba(var(--accent-rgb),.5); }
+  .useg-hm button.sel, .useg-curve button.sel, .useg-dim button.sel, .useg-sk button.sel { background:var(--selection-bg); color:var(--selection-fg); font-weight:600; box-shadow:inset 0 0 0 1px var(--focus-border); }
   .uhm-wrap { overflow-x:auto; overflow-y:hidden; padding-bottom:4px; }
   .uhm-wrap::-webkit-scrollbar { height:5px; }
   .uhm-wrap::-webkit-scrollbar-thumb { background:rgba(255,255,255,.15); border-radius:3px; }
@@ -2771,7 +2792,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .hm-l1 { fill:rgba(var(--accent-rgb), 0.35); }
   .hm-l2 { fill:rgba(var(--accent-rgb), 0.62); }
   .hm-l3 { fill:rgba(var(--accent-rgb), 0.88); }
-  .hm-l4 { fill:#b98aff; filter:drop-shadow(0 0 4px rgba(var(--accent-rgb),.75)); }
+  .hm-l4 { fill:#b98aff;  }
   .hm-month-txt { font-size:9.5px; fill:var(--muted); font-family:var(--vscode-font-family); }
 
   /* 3. 多模型趋势图 */
@@ -2816,7 +2837,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .donut-c-val { font-size:15px; font-weight:700; color:var(--fg); }
   .donut-c-lbl { font-size:10px; color:var(--muted); }
   .donut-slice { cursor:pointer; transition:all .18s ease-out; fill-opacity:.92; }
-  .donut-slice:hover { fill-opacity:1; filter:drop-shadow(0 0 6px currentColor); }
+  .donut-slice:hover { fill-opacity:1;  }
   .udonut-legend { flex:1 1 140px; min-width:0; display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto; padding-right:2px; }
   .udonut-legend::-webkit-scrollbar { width:4px; }
   .udonut-legend::-webkit-scrollbar-thumb { background:rgba(255,255,255,.15); border-radius:2px; }
@@ -2836,15 +2857,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   /* 1080 是 4.13.27 六层拓扑的遗留；回到五层后按用户要求收窄，列距随之变小 */
   .usankey-box { min-width:960px; width:100%; position:relative; }
   /* Cursor 风格上下文微观透视卡片样式 */
-  .ctx-card {
-    background: linear-gradient(135deg, rgba(30, 20, 50, 0.7) 0%, rgba(15, 10, 28, 0.85) 100%);
-    border: 1px solid rgba(168, 85, 247, 0.28);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), inset 0 0 16px rgba(168, 85, 247, 0.08);
-    backdrop-filter: blur(12px);
-    border-radius: 12px;
-    padding: 14px 18px;
-    margin-bottom: 16px;
-  }
+  .ctx-card { background:var(--card); color:var(--fg); border:1px solid var(--border); border-radius:12px; padding:14px 18px; margin-bottom:16px; }
   .ctx-header {
     display: flex;
     align-items: center;
@@ -2854,14 +2867,14 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .ctx-title {
     font-size: 13px;
     font-weight: 600;
-    color: #e2e8f0;
+    color: var(--fg);
     display: flex;
     align-items: center;
     gap: 8px;
   }
   .ctx-subtitle {
     font-size: 11px;
-    color: #94a3b8;
+    color: var(--muted);
   }
   .ctx-bar {
     height: 12px;
@@ -2895,7 +2908,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     align-items: center;
     gap: 7px;
     font-size: 11px;
-    color: #cbd5e1;
+    color: var(--fg);
     cursor: pointer;
     padding: 2px 5px;
     border-radius: 4px;
@@ -2903,29 +2916,29 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   }
   .ctx-item:hover { background: rgba(255,255,255,0.06); }
   .ctx-dot { width: 8px; height: 8px; border-radius: 50%; }
-  .ctx-dot.prompts { background: #60a5fa; box-shadow: 0 0 6px rgba(96, 165, 250, 0.6); }
-  .ctx-dot.responses { background: #c084fc; box-shadow: 0 0 6px rgba(192, 132, 252, 0.6); }
-  .ctx-dot.session { background: #fbbf24; box-shadow: 0 0 6px rgba(251, 191, 36, 0.6); }
-  .ctx-dot.builtin { background: #34d399; box-shadow: 0 0 6px rgba(52, 211, 153, 0.6); }
-  .ctx-dot.mcp { background: #f472b6; box-shadow: 0 0 6px rgba(244, 114, 182, 0.6); }
-  .ctx-dot.steering { background: #fb7185; box-shadow: 0 0 6px rgba(251, 113, 133, 0.6); }
-  .ctx-dot.legacy { background: #6b7280; box-shadow: 0 0 6px rgba(107, 114, 128, 0.5); }
+  .ctx-dot.prompts { background: #60a5fa; }
+  .ctx-dot.responses { background: #c084fc; }
+  .ctx-dot.session { background: #fbbf24; }
+  .ctx-dot.builtin { background: #34d399; }
+  .ctx-dot.mcp { background: #f472b6; }
+  .ctx-dot.steering { background: #fb7185; }
+  .ctx-dot.legacy { background: #6b7280; }
   .ctx-item.legacy-row { display: none; }
   .ctx-item.legacy-row.on { display: flex; }
   .sk-path { display:flex; flex-wrap:wrap; align-items:center; gap:4px 2px; padding:0 2px 8px; }
   .sk-path-info { width:18px; height:18px; color:var(--muted); display:inline-flex; align-items:center; justify-content:center; flex:none; cursor:help; }
   .sk-path-info svg { width:14px; height:14px; }
   .sk-cap { height:22px; padding:0 9px; border-radius:999px; font-size:10.5px; line-height:20px; cursor:pointer; border:1px solid var(--input-border); background:var(--input-bg); color:var(--fg); }
-  .sk-cap.on { background:linear-gradient(135deg, rgba(166,108,255,.32), rgba(120,68,220,.24)); color:#fff; font-weight:600; box-shadow:0 0 10px rgba(var(--accent-rgb),.3); border-color:transparent; }
+  .sk-cap.on { background:var(--selection-bg); color:var(--selection-fg); font-weight:600; border-color:var(--focus-border); }
   .sk-cap.off { color:var(--muted); opacity:.6; border-style:dashed; }
   .sk-cap.na { opacity:.45; cursor:default; border-style:dotted; }
   .sk-cap.lock { cursor:not-allowed; }
   .sk-sep { color:var(--muted); font-size:12px; padding:0 1px; }
   .ctx-val { font-weight: 600; color: #f8fafc; margin-left: 2px; }
-  .ctx-pct { color: #94a3b8; font-size: 10px; }
+  .ctx-pct { color: var(--muted); font-size: 10px; }
   .rrow-detail {
     font-size: 10px;
-    color: #94a3b8;
+    color: var(--muted);
     margin-top: 3px;
     display: flex;
     gap: 8px;
@@ -2934,12 +2947,10 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .usankey-box svg { width:100%; height:100%; display:block; }
   /* 门：直角、不透明——圆角会在流带贴合处留出缺口，半透明会让门/流交界处透出底色形成暗缝 */
   .sk-node { stroke:none; cursor:pointer; transition:filter .15s; }
-  .sk-node:hover { filter:drop-shadow(0 0 5px currentColor); }
   .sk-node-hit { fill:transparent; stroke:none; cursor:pointer; }
   .sk-node-txt { font-size:11px; fill:var(--fg); font-family:var(--vscode-font-family); paint-order:stroke; stroke:var(--card); stroke-width:3px; stroke-linejoin:round; cursor:help; }
   /* 流带：单个路径不透明，整组用 <g opacity> 统一半透明——相邻流带共享边缘时不会因各自半透明叠加出暗线 */
   .sk-link { stroke:none; transition:filter .2s ease; cursor:pointer; }
-  .sk-link-group:hover .sk-link { filter:brightness(1.35) saturate(1.2) drop-shadow(0 0 5px currentColor); }
   .sk-link-hit { fill:none; stroke:transparent; pointer-events:stroke; vector-effect:non-scaling-stroke; cursor:pointer; }
 
   .hero { display:grid; grid-template-columns:repeat(4, 1fr); gap:0; background:var(--card); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin-bottom:10px; }
@@ -2948,16 +2959,16 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .ht { display:flex; align-items:center; gap:5px; font-size:10px; color:var(--muted); letter-spacing:.4px; text-transform:uppercase; white-space:nowrap; }
   .hico { display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:4px; font-size:10px; font-weight:700; flex:none; }
   .hico svg { width:11px; height:11px; }
-  .hico.tk { background:rgba(var(--accent-rgb),.18); color:#d2beff; }
-  .hico.rq { background:rgba(57,197,207,.16); color:#5fd4dc; }
+  .hico.tk { background:rgba(var(--accent-rgb),.18); color:var(--selection-fg); }
+  .hico.rq { background:rgba(57,197,207,.16); color:var(--vision-fg); }
   .hico.in { background:rgba(63,185,80,.16); color:var(--green); }
   .hico.out { background:rgba(210,153,34,.18); color:var(--yellow); }
   .hv { font-size:17px; font-weight:700; font-variant-numeric:tabular-nums; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .hs { font-size:10px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
   .card.uprov-card { overflow:hidden; padding:0; }
-  .card.uprov-card .cardhead { margin:0; padding:10px 12px; background:linear-gradient(180deg, rgba(var(--accent-rgb),.15) 0%, rgba(var(--accent-rgb),.04) 100%); border-bottom:1px solid rgba(var(--accent-rgb),.25); box-shadow:inset 0 1px 0 rgba(255,255,255,.05); }
-  .card.uprov-card .cardhead h3 { font-size:13px; font-weight:700; color:rgb(var(--accent-edge)); text-shadow:0 0 8px rgba(var(--accent-rgb),.4); }
+  .card.uprov-card .cardhead { margin:0; padding:10px 12px; background:var(--card); border-bottom:1px solid var(--border); }
+  .card.uprov-card .cardhead h3 { font-size:13px; font-weight:700; color:var(--fg); }
   .card.uprov-card .thead { padding:6px 12px; }
   .card.uprov-card #uProviders { padding:0 8px 6px; }
 
@@ -2966,7 +2977,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .c-num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
   .urow { padding:8px 2px; border-bottom:1px dashed var(--border); font-size:12px; font-family:var(--vscode-font-family); }
   .urow.prov { cursor:pointer; font-weight:600; }
-  .urow.prov:hover { background:rgba(255,255,255,.03); }
+  .urow.prov:hover { background:var(--hover-bg); }
   .urow.model { font-weight:400; color:var(--muted); padding-left:16px; font-size:12px; font-family:var(--vscode-font-family); }
   .urow.model .c-name { display:flex; align-items:center; gap:6px; min-width:0; }
   .urow.model .mono { font-family:var(--vscode-font-family); font-size:12px; color:var(--fg); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -2992,8 +3003,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .btn.wide { width:100%; padding:10px 12px; margin-bottom:10px; font-size:13px; }
   .btn.wide .ico { display:inline-flex; width:16px; height:16px; }
   .btn.wide .ico svg { width:16px; height:16px; }
-  /* 提供商页顶部两颗并排：左「连接新 Provider」（主题紫），右「从 CC Switch 导入」（青色系，和紫拉开）。
-     两颗共用同一套"深底渐变 + 半透明描边 + 同色光晕"，只换色相。 */
+  /* 提供商页把连接作为主操作，导入为次操作。 */
   .btnrow { display:flex; gap:8px; margin-bottom:10px; }
   /* width:auto 不能少：窄栏下右键切成 flex-basis:auto，若仍带着 .btn.wide 的 width:100%，
      它会以整行宽度为基准且不收缩，把左键挤成一个图标并撑出横向滚动条。 */
@@ -3005,17 +3015,16 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     .btnrow .btn.wide .lbl { display:none; }
     .btnrow .btn.wide .ico, .btnrow .btn.wide .ico svg, .btnrow .btn.wide .ico .cclogo { width:18px; height:18px; }
   }
-  /* 主题紫的那一款：「连接新 Provider」「添加模型」「添加提示词」三颗长按钮共用：
-     严格对齐图2框住的风格 —— 浅紫色半透明渐变底 + 微光霓虹描边 + 柔和外发光晕，晶莹通透不沉闷 */
-  .btn-connect { background:linear-gradient(135deg, rgba(166,108,255,.24) 0%, rgba(120,68,220,.18) 100%); color:#ffffff; border:1px solid rgba(var(--accent-rgb),.65); font-weight:600; box-shadow:0 0 14px rgba(var(--accent-rgb),.32), inset 0 0 8px rgba(var(--accent-rgb),.15); text-shadow:0 0 8px rgba(var(--accent-rgb),.6); backdrop-filter:blur(6px); }
-  .btn-connect:hover { background:linear-gradient(135deg, rgba(166,108,255,.36) 0%, rgba(138,82,230,.28) 100%); border-color:rgba(var(--accent-edge),.9); box-shadow:0 0 20px rgba(var(--accent-rgb),.55), inset 0 0 10px rgba(var(--accent-rgb),.25); color:#ffffff; }
-  .btn-import { background:linear-gradient(135deg, rgba(57,197,207,.22) 0%, rgba(30,140,150,.16) 100%); color:#ffffff; border:1px solid rgba(95,212,220,.65); font-weight:600; box-shadow:0 0 14px rgba(57,197,207,.32), inset 0 0 8px rgba(57,197,207,.15); text-shadow:0 0 8px rgba(57,197,207,.6); backdrop-filter:blur(6px); }
-  .btn-import:hover { background:linear-gradient(135deg, rgba(57,197,207,.34) 0%, rgba(30,140,150,.26) 100%); border-color:rgba(140,240,248,.9); box-shadow:0 0 20px rgba(57,197,207,.55), inset 0 0 10px rgba(57,197,207,.25); color:#ffffff; }
+  /* 主操作使用实色主题紫，导入保留次级按钮。 */
+  .btn-connect { background:var(--accent); color:var(--accent-fg); border:1px solid var(--focus-border); font-weight:600; }
+  .btn-connect:hover { background:var(--accent-hover); color:var(--accent-fg); }
+  .btn-import { background:var(--ghost-bg); color:var(--ghost-fg); border:1px solid var(--border); font-weight:600; }
+  .btn-import:hover { border-color:var(--focus-border); }
   .btn-import .ico { display:inline-flex; width:18px; height:18px; }
   /* 导入弹窗：候选清单（勾选 / 名字 / 来源 / 地址 / key / 模型数），跳过项折叠在底部 */
   .ccrow { display:flex; align-items:flex-start; gap:8px; padding:8px 6px; border-bottom:1px solid rgba(255,255,255,.05); cursor:pointer; }
   .ccrow:last-child { border-bottom-color:transparent; }
-  .ccrow:hover { background:rgba(255,255,255,.03); }
+  .ccrow:hover { background:var(--hover-bg); }
   .ccrow .ck { margin-top:2px; }
   .ccrow .ccmain { flex:1 1 0; min-width:0; }
   .ccrow .ccname { display:flex; align-items:center; gap:6px; font-size:13px; font-weight:600; min-width:0; }
@@ -3026,7 +3035,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .ccrow .ccsub .cctxt { flex:1 1 0; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .ccrow .ccsub .mono { font-family:var(--mono, ui-monospace, Menlo, Consolas, monospace); display:inline-block; max-width:60%; vertical-align:bottom; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .ccrow.dim .ccname, .ccrow.dim .ccsub { opacity:.55; }
-  .tag.src { color:#5fd4dc; border-color:rgba(95,212,220,.4); font-size:10px; padding:0 5px; }
+  .tag.src { color:var(--vision-fg); border-color:rgba(95,212,220,.4); font-size:10px; padding:0 5px; }
   .tag.exist { color:var(--yellow); border-color:rgba(210,153,34,.45); font-size:10px; padding:0 5px; }
   .ccskip { margin-top:8px; font-size:11px; color:var(--muted); }
   .ccskip summary { cursor:pointer; user-select:none; }
@@ -3055,22 +3064,22 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .selrow .plus { color:var(--muted); font-size:14px; flex:none; }
   .selrow:hover .plus { color:var(--accent); }
   .selrow .tag.custom { color:var(--accent); border-color:rgba(var(--accent-rgb),.4); }
-  .tag.oauth { color:#5fd4dc; border-color:rgba(95,212,220,.4); font-size:10px; padding:0 5px; }
+  .tag.oauth { color:var(--vision-fg); border-color:rgba(95,212,220,.4); font-size:10px; padding:0 5px; }
   /* 预设连接弹窗里的只读信息行（地址 / 接口） */
   .pinfo { display:flex; gap:8px; align-items:baseline; font-size:11.5px; margin-top:6px; min-width:0; }
   .pinfo .k { color:var(--muted); flex:none; }
   .pinfo .v { color:var(--fg); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   label .lblhint { float:right; font-weight:400; color:var(--muted); font-size:11px; }
   .selgroup .gcnt { flex:none; font-weight:600; letter-spacing:0; color:var(--muted); opacity:.8; }
-  /* 选择弹窗里一类接入方式一张卡：同模型页的渠道卡——极淡描边 + 顶部一点紫的渐变，标题带上写类型名与计数 */
-  .selcard { margin:8px 0 0; border:1px solid rgba(255,255,255,.11); border-radius:10px; overflow:hidden;
-    background:linear-gradient(180deg, rgba(var(--accent-rgb),.075) 0%, rgba(var(--accent-rgb),.025) 40px, rgba(255,255,255,.012) 100%); transition:border-color .15s; }
+  /* 选择弹窗里一类接入方式一张卡，标题带显示类型名与计数。 */
+  .selcard { margin:8px 0 0; border:1px solid var(--border); border-radius:10px; overflow:hidden; background:var(--card); }
   .selcard:first-child { margin-top:2px; }
   .selcard:hover { border-color:rgba(var(--accent-rgb),.3); }
-  .selcardhead { display:flex; align-items:center; gap:8px; padding:7px 10px; font-size:11.5px; font-weight:600; color:var(--muted); letter-spacing:.3px; background:rgba(255,255,255,.03); border-bottom:1px solid rgba(255,255,255,.08); cursor:pointer; user-select:none; }
+  .selcardhead { display:flex; align-items:center; gap:8px; padding:7px 10px; font-size:11.5px; font-weight:600; color:var(--muted); letter-spacing:.3px; background:var(--hover-bg); border-bottom:1px solid rgba(255,255,255,.08); cursor:pointer; user-select:none; }
   .selcardhead:hover { background:rgba(255,255,255,.05); }
   .selcard:not(.open) .selcardhead { border-bottom-color:transparent; }
-  .selcardhead .gchev { color:var(--muted); font-size:10px; width:10px; flex:none; transition:transform .15s; }
+  .gchev { color:var(--muted); width:10px; height:10px; flex:none; display:inline-grid; place-items:center; transition:transform .15s; }
+  .gchev::before { content:""; width:5px; height:5px; border:solid currentColor; border-width:1.5px 1.5px 0 0; transform:rotate(45deg); }
   .selcard.open .selcardhead .gchev { transform:rotate(90deg); }
   .selcardhead .t { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .selcardhead .gcnt { flex:none; opacity:.8; }
@@ -3082,7 +3091,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .selcardbody .selmore { margin:4px 2px 5px; width:calc(100% - 4px); }
   /* 「查看更多供应商」：整行按钮，弹出「连接提供商」大列表 */
   .selmore { display:flex; align-items:center; gap:8px; width:100%; box-sizing:border-box; padding:9px 10px; margin:6px 0 2px; border-radius:8px; cursor:pointer; color:var(--accent); font:inherit; font-size:12.5px; font-weight:600; background:rgba(var(--accent-rgb),.06); border:1px dashed rgba(var(--accent-rgb),.4); text-align:left; }
-  .selmore:hover { background:rgba(var(--accent-rgb),.12); border-style:solid; box-shadow:0 0 10px rgba(var(--accent-rgb),.25); }
+  .selmore:hover { background:rgba(var(--accent-rgb),.12); border-style:solid;  }
   .selmore .ico { display:inline-flex; width:15px; height:15px; flex:none; }
   .selmore .ico svg { width:15px; height:15px; }
   .selmore .chev { font-size:14px; color:var(--muted); flex:none; }
@@ -3122,30 +3131,30 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .omodeFields .req { color:var(--red); }
   .omodeFields .fhint { font-size:11px; color:var(--muted); margin-top:2px; }
   .omodeFields .pickrow { margin:8px 0 4px; }
-  .omodeFields .oPickJsonBtn { width:100%; margin:0; display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 12px; font-size:12px; font-weight:600; color:#fff; border:1px solid rgba(var(--accent-rgb),.65); border-radius:6px; background:linear-gradient(135deg, rgba(166,108,255,.24) 0%, rgba(120,68,220,.18) 100%); box-shadow:0 0 14px rgba(var(--accent-rgb),.32), inset 0 0 8px rgba(var(--accent-rgb),.15); text-shadow:0 0 8px rgba(var(--accent-rgb),.6); cursor:pointer; }
+  .omodeFields .oPickJsonBtn { width:100%; margin:0; display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 12px; font-size:12px; font-weight:600; color:var(--accent-fg); border:1px solid var(--focus-border); border-radius:6px; background:var(--accent); }
   .ophase { display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--fg); margin:6px 0 10px; }
   .ocode { text-align:center; padding:12px 8px 10px; border:1px dashed rgba(var(--accent-edge),.55); border-radius:10px; background:rgba(var(--accent-rgb),.08); }
   .ocodeLbl { font-size:11px; color:var(--muted); margin-bottom:6px; }
-  .ocodeVal { font-family:var(--mono, ui-monospace, Menlo, Consolas, monospace); font-size:22px; font-weight:700; letter-spacing:3px; color:rgb(var(--accent-edge)); text-shadow:0 0 12px rgba(var(--accent-rgb),.6); user-select:all; word-break:break-all; }
+  .ocodeVal { font-family:var(--mono, ui-monospace, Menlo, Consolas, monospace); font-size:22px; font-weight:700; letter-spacing:3px; color:rgb(var(--accent-edge));  user-select:all; word-break:break-all; }
   .ocodeBtns, .ourl { display:flex; gap:6px; justify-content:center; margin-top:8px; flex-wrap:wrap; }
-  .oerr { color:#ff8080; font-size:12px; line-height:1.5; padding:8px 10px; border:1px solid rgba(255,107,107,.4); border-radius:8px; background:rgba(255,107,107,.08); margin-top:6px; word-break:break-all; }
+  .oerr { color:var(--red); font-size:12px; line-height:1.5; padding:8px 10px; border:1px solid rgba(255,107,107,.4); border-radius:8px; background:rgba(255,107,107,.08); margin-top:6px; word-break:break-all; }
   .oerr.small { font-size:11px; padding:5px 8px; }
   .oacct { font-size:12.5px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-  .oacct .okdot { width:8px; height:8px; border-radius:50%; background:#3ddc84; box-shadow:0 0 8px rgba(61,220,132,.7); flex:none; }
+  .oacct .okdot { width:8px; height:8px; border-radius:50%; background:#3ddc84; flex:none; }
   .mono { font-family:var(--mono, ui-monospace, Menlo, Consolas, monospace); font-size:12px; }
   .oacctline { display:flex; align-items:center; gap:7px; flex-wrap:wrap; padding:7px 9px; border:1px solid var(--border); border-radius:8px; background:var(--card2); }
   .oacctline .pdot { margin:0; }
   .ostate { margin-left:auto; font-size:11px; color:var(--muted); }
-  .ostate.ok { color:#3ddc84; }
-  .ostate.bad { color:#ff8080; }
+  .ostate.ok { color:var(--green); }
+  .ostate.bad { color:var(--red); }
   .oacctbtns { margin-top:8px !important; }
 
   /* 顶部 Tab 栏：图标 + 名称；窄栏下只留图标 */
   .tabs { display:flex; gap:2px; margin-bottom:12px; background:var(--card2); border:1px solid var(--border); border-radius:9px; padding:3px; }
   .tab { flex:1; min-width:0; display:flex; align-items:center; justify-content:center; gap:5px; padding:7px 4px; font-size:12px; font-weight:600; color:var(--muted); background:transparent; border:none; border-radius:7px; cursor:pointer; white-space:nowrap; }
   .tab:hover { color:var(--fg); }
-  /* 顶部 Tab 选中态：增强荧光质感，高亮浅紫微透底 + 强力霓虹描边 + 柔美外漫射光晕 + 晶莹内发光 */
-  .tab.sel { background:linear-gradient(135deg, rgba(166,108,255,.48) 0%, rgba(138,82,230,.38) 100%); color:#ffffff; border:1px solid rgba(var(--accent-edge),.95); box-shadow:0 0 18px rgba(var(--accent-rgb),.65), 0 0 8px rgba(var(--accent-rgb),.45), inset 0 0 10px rgba(var(--accent-rgb),.3); text-shadow:0 0 10px rgba(var(--accent-rgb),.85); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); position:relative; z-index:1; }
+  /* 激活标签用实底与边框区分。 */
+  .tab.sel { background:var(--selection-bg); color:var(--selection-fg); box-shadow:inset 0 0 0 1px var(--focus-border); }
   .tab .ico { display:inline-flex; width:16px; height:16px; flex:none; }
   .tab .ico svg { width:16px; height:16px; }
   .tab .lbl { overflow:hidden; text-overflow:ellipsis; }
@@ -3156,7 +3165,6 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .tabs.icons-only .tab { padding:8px 0; }
   .tabs.icons-only .tab .ico { width:18px; height:18px; }
   .tabs.icons-only .tab .ico svg { width:18px; height:18px; }
-  .tabpage { }
 
   /* 窄栏自适应：用 container query 按面板实际宽度切换。
      容器放在 html 上：元素不能响应"自己作为容器"的查询，放 body 上则 body 自身的
@@ -3356,38 +3364,19 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .mgroup.pool .mgrouphead .gc { font-weight:400; }
   .onlyEn { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--muted); margin:0; white-space:nowrap; cursor:pointer; }
   .onlyEn input { width:auto; margin:0; }
-    /* 默认模型所在行：更亮的紫底 + 内描边 + 外发光，发光缓慢呼吸；名字加粗。
-     描边用 inset box-shadow 而不是 border，避免行高跳 2px。 */
-  .mline.selected { background:rgba(var(--accent-rgb),.24); border-radius:6px; padding-left:6px; padding-right:6px; margin:0 -6px; border-bottom-color:transparent; animation: sel-glow 2.6s ease-in-out infinite; }
+    /* 默认模型用实底和静态描边标记。 */
+  .mline.selected { background:var(--selection-bg); color:var(--selection-fg); border-radius:6px; padding-left:6px; padding-right:6px; margin:0 -6px; border-bottom-color:transparent; box-shadow:inset 0 0 0 1px var(--focus-border); }
   .mline.selected .mid { font-weight:600; }
-  @keyframes sel-glow {
-    0%, 100% { box-shadow: inset 0 0 0 1px rgba(var(--accent-edge),.45), 0 0 6px rgba(var(--accent-rgb),.25); }
-    50%      { box-shadow: inset 0 0 0 1px rgba(var(--accent-edge),.9),  0 0 16px rgba(var(--accent-rgb),.6); }
-  }
 
 /* 渠道分组：组头可点折叠 */
   .mgrouphead.fold { cursor:pointer; user-select:none; border-radius:6px; padding:4px 4px; margin:0 -4px 4px; }
-  .mgrouphead.fold:hover { background:rgba(255,255,255,.03); }
-  .mgrouphead .gchev { color:var(--muted); font-size:10px; width:10px; flex:none; transition:transform .15s; }
+  .mgrouphead.fold:hover { background:var(--hover-bg); }
   .mgroup.open .gchev { transform:rotate(90deg); }
   .mgroup .gbody.collapsed { display:none; }
 
   /* 模型卡片头部吸顶：用户向下滚动长列表时，标题行与「编辑」按钮粘滞在顶部随时可用 */
   #selectedCard { position:relative; }
-  #selectedCard > .cardhead {
-    position: sticky;
-    top: -10px;
-    z-index: 20;
-    margin: -12px -12px 6px -12px;
-    padding: 10px 12px 8px;
-    background: linear-gradient(180deg, var(--card) 0%, rgba(26,22,34,.98) 100%);
-    border-bottom: 1px solid rgba(var(--accent-edge), .18);
-    border-top-left-radius: 9px;
-    border-top-right-radius: 9px;
-    box-shadow: 0 4px 14px rgba(0,0,0,.35);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-  }
+  #selectedCard > .cardhead { position:sticky; top:-10px; z-index:20; margin:-12px -12px 6px; padding:10px 12px 8px; background:var(--card); color:var(--fg); border-bottom:1px solid var(--border); border-radius:9px 9px 0 0; }
 
   /* 模型卡片底部的轻量辅助条：列表滚动到底部时的操作闭环 */
   .models-foot {
@@ -3427,54 +3416,42 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .models-foot .btn-xs.on {
     border-color: var(--accent);
     color: var(--accent);
-    box-shadow: 0 0 8px rgba(var(--accent-rgb), .3);
   }
 
-  /* 模型页的分组卡：一个渠道一张薄卡——1px 极淡描边、自上而下几乎看不出的紫→透明渐变、
-     组头一条略亮的带子；行间用极淡实线（不再是虚线）。目的是让眼睛先看到"几组"再看到"几行"，
-     而不是一屏几十行平铺。颜色都压得很低，久看不累；悬停时描边微微泛紫，算是唯一的动效。 */
+  /* 渠道分组使用中性实底与分隔线。 */
   #selectedList { margin-top:6px; }
   #selectedList.sorting .mgroup { transition:transform .2s cubic-bezier(.2,.8,.2,1); }
   #selectedList.sorting .mgroup.dragging { transition:none; }
   #selectedList.sorting .mgroup.dropping { transition:transform .2s cubic-bezier(.2,.8,.2,1); }
-  #selectedList .mgroup { margin:0 0 8px; border:1px solid rgba(255,255,255,.11); border-radius:10px; overflow:hidden;
-    background:linear-gradient(180deg, rgba(var(--accent-rgb),.075) 0%, rgba(var(--accent-rgb),.025) 44px, rgba(255,255,255,.012) 100%);
-    transition:border-color .15s, box-shadow .15s; }
+  #selectedList .mgroup { margin:0 0 8px; border:1px solid var(--border); border-radius:10px; overflow:hidden; background:var(--card); }
   #selectedList .mgroup:hover { border-color:rgba(var(--accent-rgb),.3); }
-  #selectedList .mgroup.dragging, #selectedList .mgroup.dropping {
-    position:relative; z-index:10; border-color:rgba(var(--accent-edge),.7) !important;
-    box-shadow:0 12px 36px rgba(0,0,0,.65), 0 0 0 1px rgba(var(--accent-edge),.6), 0 0 20px rgba(var(--accent-rgb),.4);
-    background:linear-gradient(180deg, rgba(var(--accent-rgb),.2) 0%, rgba(var(--accent-rgb),.08) 44px, rgba(20,20,28,.98) 100%) !important;
-  }
-  #selectedList .mgrouphead.fold { margin:0; padding:7px 10px; border-radius:0; background:rgba(255,255,255,.03); border-bottom:1px solid rgba(255,255,255,.08); cursor:grab; touch-action:none; }
+  #selectedList .mgroup.dragging, #selectedList .mgroup.dropping { position:relative; z-index:10; border-color:var(--focus-border); background:var(--card); }
+  #selectedList .mgrouphead.fold { margin:0; padding:7px 10px; border-radius:0; background:var(--hover-bg); border-bottom:1px solid rgba(255,255,255,.08); cursor:grab; touch-action:none; }
   #selectedList .mgrouphead.fold:active { cursor:grabbing; }
   #selectedList .mgroup:not(.open) .mgrouphead.fold { border-bottom-color:transparent; }
-  #selectedList .mgrouphead.fold:hover { background:rgba(255,255,255,.05); }
+  #selectedList .mgrouphead.fold:hover { background:var(--card2); }
   #selectedList .mgrouphead .gc { display:none !important; opacity:.8; }
   #modelSummary, .mfoot-tip { display:none !important; }
-  /* 预选模型所在的渠道卡：描边与顶部渐变泛紫一档、一圈很淡的光晕、组名亮起——
-     和行内「预选」胶囊同一色系但轻得多，只是把视线引到这一组，不和胶囊抢 */
-  #selectedList .mgroup.cur { border-color:rgba(var(--accent-rgb),.45); box-shadow:0 0 10px rgba(var(--accent-rgb),.16);
-    background:linear-gradient(180deg, rgba(var(--accent-rgb),.16) 0%, rgba(var(--accent-rgb),.05) 44px, rgba(var(--accent-rgb),.025) 100%); }
-  #selectedList .mgroup.cur:hover { border-color:rgba(var(--accent-rgb),.6); }
-  #selectedList .mgroup.cur .mgrouphead.fold { background:rgba(var(--accent-rgb),.06); border-bottom-color:rgba(var(--accent-rgb),.18); }
-  #selectedList .mgroup.cur .mgrouphead .gn { color:rgb(var(--accent-edge)); }
+  /* 渠道组不重复标紫，焦点留给选中行。 */
+  #selectedList .mgroup.cur .mgrouphead.fold { background:var(--hover-bg); border-bottom-color:var(--border); }
+  #selectedList .mgroup.cur .mgrouphead .gn { color:var(--fg); }
   #selectedList .gbody { padding:2px 8px 3px; }
-  #selectedList .mline { padding:6px 4px; border-bottom:1px solid rgba(255,255,255,.06); }
+  #selectedList .mline { padding:6px 4px; border-bottom:1px solid var(--border); }
   #selectedList .mline:last-child { border-bottom-color:transparent; }
   #selectedList .mline .mid { color:var(--fg); }
+  #selectedList .mline.selected .mid { color:var(--selection-fg); }
   /* 卡内的高亮行不再向外撑（去掉负边距），改成卡内圆角块，与截图3风格一致 */
     #selectedList .mline.selected, #selectedList .mline.checked, #selectedList .mline.checked:hover, #selectedList .mline.editing:hover { margin:2px 0; padding-left:8px; padding-right:8px; border-radius:6px; }
-  #selectedList .mline.selected { background:rgba(var(--accent-rgb),.18); border:none; box-shadow:none; }
+  #selectedList .mline.selected { background:var(--selection-bg); color:var(--selection-fg); border:none; box-shadow:inset 0 0 0 1px var(--focus-border); }
 /* 能力标签在页面上只是"说明"，不是按钮：去掉底色、描边压淡、字色略收，悬停到该行时才回到全色 */
   #selectedList .cap { width:20px; height:20px; padding:0; justify-content:center; }
   #selectedList .cap .lbl { display:none !important; }
   #selectedList .cap .ico { width:13px; height:13px; justify-content:center; }
   #selectedList .cap .ico svg { width:13px; height:13px; }
-  #selectedList .cap.reason { background:transparent; border-color:rgba(255,166,87,.26); color:rgba(255,178,107,.78); }
-  #selectedList .cap.vision { background:transparent; border-color:rgba(57,197,207,.26); color:rgba(95,212,220,.78); }
-  #selectedList .mline:hover .cap.reason { border-color:rgba(255,166,87,.5); color:#ffb26b; }
-  #selectedList .mline:hover .cap.vision { border-color:rgba(57,197,207,.5); color:#5fd4dc; }
+  #selectedList .cap.reason { background:var(--reason-bg); border-color:var(--reason-fg); color:var(--reason-fg); }
+  #selectedList .cap.vision { background:var(--vision-bg); border-color:var(--vision-fg); color:var(--vision-fg); }
+  #selectedList .mline:hover .cap.reason { border-color:var(--reason-fg); color:var(--reason-fg); }
+  #selectedList .mline:hover .cap.vision { border-color:var(--vision-fg); color:var(--vision-fg); }
   #page-models .hint { opacity:.75; }
 
   /* 添加模型弹窗：比连接弹窗宽一点，列表可滚 */
@@ -3489,37 +3466,29 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   /* 批量编辑态：平时行尾没有 ✕、组头没有「清空」，点卡片头「编辑」进入编辑态——
      每行前面出一个勾选框、组头出一个全选框、底部浮出操作条；勾好后一次性移除。 */
   .hright { display:flex; align-items:center; gap:8px; flex:none; }
-  #editModels.on { border-color:var(--accent); color:var(--accent); box-shadow:0 0 8px rgba(var(--accent-rgb),.3); }
+  #editModels.on { border-color:var(--accent); color:var(--accent);  }
   .ck { width:16px; height:16px; border-radius:4px; border:1.5px solid var(--muted); flex:none; display:inline-flex; align-items:center; justify-content:center; color:transparent; font-size:11px; line-height:1; cursor:pointer; transition:background .1s, border-color .1s; }
-  .ck.on { background:var(--accent); border-color:var(--accent); color:var(--accent-fg); box-shadow:0 0 6px rgba(var(--accent-rgb),.45); }
+  .ck.on { background:var(--accent); border-color:var(--accent); color:var(--accent-fg);  }
   .ck.some { border-color:var(--accent); color:var(--accent); }
   .mline.editing { cursor:pointer; }
-  .mline.editing:hover { background:rgba(255,255,255,.03); border-radius:6px; padding-left:6px; padding-right:6px; margin:0 -6px; }
+  .mline.editing:hover { background:var(--hover-bg); border-radius:6px; padding-left:6px; padding-right:6px; margin:0 -6px; }
   .mline.checked, .mline.checked:hover { background:rgba(var(--accent-rgb),.14); border-radius:6px; padding-left:6px; padding-right:6px; margin:0 -6px; border-bottom-color:transparent; }
   .mgrouphead .ck { margin-left:auto; }
-  .editbar { position:fixed; left:10px; right:10px; bottom:10px; z-index:40; display:flex; align-items:center; gap:6px; padding:8px 10px; border-radius:10px; background:var(--card); border:1px solid rgba(var(--accent-edge),.45); box-shadow:0 8px 28px rgba(0,0,0,.5), 0 0 16px rgba(var(--accent-rgb),.3); }
+  .editbar { position:fixed; left:10px; right:10px; bottom:10px; z-index:40; display:flex; align-items:center; gap:6px; padding:8px 10px; border-radius:10px; background:var(--card); border:1px solid rgba(var(--accent-edge),.45);  }
   .editbar .ecount { flex:1 1 auto; min-width:0; font-size:12px; color:var(--fg); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .editbar .btn { flex:none; white-space:nowrap; gap:0; }
-  .btn-danger-fill { background:var(--red); color:#fff; }
+  .btn-danger-fill { background:var(--danger-button); color:white; }
   .btn-danger-fill:hover { background:#ff6b64; }
   .btn-danger-fill[disabled] { opacity:.4; cursor:not-allowed; }
-  .btn-danger-fill[disabled]:hover { background:var(--red); }
+  .btn-danger-fill[disabled]:hover { background:var(--danger-button); }
   body.editing { padding-bottom:64px; }
   .mname { flex:1 1 0; min-width:0; display:inline-flex; align-items:center; gap:6px; }
   .mname .mid { flex:0 1 auto; }
-    /* 「预选」胶囊：只在预选那一行出现。实色 accent 底 + 实心圆 + 扩散光环。 */
-  .defpill { display:inline-flex; align-items:center; gap:5px; font-size:10px; padding:2px 7px; border-radius:5px; background:var(--accent); color:var(--accent-fg); font-weight:600; white-space:nowrap; flex:none; box-shadow:0 0 0 2px rgba(var(--accent-rgb),.28), 0 0 10px rgba(var(--accent-rgb),.55); }
+    /* 「预选」标签不使用呼吸动效。 */
+  .defpill { display:inline-flex; align-items:center; gap:5px; font-size:10px; padding:2px 7px; border-radius:5px; background:var(--selection-bg); color:var(--selection-fg); border:1px solid currentColor; font-weight:600; white-space:nowrap; flex:none; }
   .defpill .dot { position:relative; width:7px; height:7px; border-radius:50%; background:currentColor; flex:none; }
-  .defpill .dot::after { content:''; position:absolute; inset:-1.5px; border-radius:50%; border:1.5px solid currentColor; animation: pulse-ring 1.8s ease-out infinite; }
-  @keyframes pulse-ring {
-    0%   { transform:scale(1);   opacity:.9; }
-    70%  { transform:scale(2.6); opacity:0; }
-    100% { transform:scale(2.6); opacity:0; }
-  }
   /* 减弱动效：必须排在上面所有 animation 规则之后，同特异性下才能压过它们 */
   @media (prefers-reduced-motion: reduce) {
-    .mline.selected { animation:none; box-shadow: inset 0 0 0 1px rgba(var(--accent-edge),.6), 0 0 8px rgba(var(--accent-rgb),.35); }
-    .defpill .dot::after { animation:none; display:none; }
     .csel.open .csel-menu { animation:none; }
     * { transition-duration:.01ms !important; }
   }
@@ -3553,13 +3522,13 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .mcppath .lnk { flex:none; background:none; border:none; padding:0; font-size:11px; color:var(--accent); cursor:pointer; }
   .mcppath .lnk:hover { text-decoration:underline; }
   .mcpnote { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:11px; line-height:1.5; padding:6px 8px; border-radius:7px; margin-bottom:6px; border:1px solid rgba(210,153,34,.45); background:rgba(210,153,34,.08); color:var(--yellow); }
-  .mcpnote.err { border-color:rgba(255,107,107,.4); background:rgba(255,107,107,.08); color:#ff8080; word-break:break-all; }
+  .mcpnote.err { border-color:rgba(255,107,107,.4); background:rgba(255,107,107,.08); color:var(--red); word-break:break-all; }
   .mcpnote .btn { margin-left:auto; }
   .mcpnote.hidden { display:none; }
   .mcprow .ln .mtype { flex:none; margin-left:6px; padding:0 5px; border-radius:4px; font-size:10px; font-weight:600; line-height:16px; border:1px solid var(--border); color:var(--muted); }
-  .mcprow .ln .mtype.stdio { color:#5fd4dc; border-color:rgba(95,212,220,.4); }
+  .mcprow .ln .mtype.stdio { color:var(--vision-fg); border-color:rgba(95,212,220,.4); }
   .mcprow .ln .mtype.http { color:rgb(var(--accent-edge)); border-color:rgba(var(--accent-rgb),.5); }
-  .mcprow .ln .mtype.invalid { color:#ff8080; border-color:rgba(255,107,107,.4); }
+  .mcprow .ln .mtype.invalid { color:var(--red); border-color:rgba(255,107,107,.4); }
   .mcprow .ln .mauto { flex:none; margin-left:4px; padding:0 5px; border-radius:4px; font-size:10px; line-height:16px; background:var(--card2); border:1px solid var(--border); color:var(--muted); }
   .mcprow .ls { font-family:var(--mono, ui-monospace, Menlo, Consolas, monospace); }
   .mcprow.off .ln .nm, .mcprow.off .ls { opacity:.55; }
@@ -3573,18 +3542,18 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .modal.mcp .mcpkv .iconbtn { flex:none; border-color:transparent; color:var(--muted); }
   .modal.mcp .mcpkv .iconbtn:hover { color:var(--red); border-color:rgba(248,81,73,.4); background:rgba(248,81,73,.08); }
   .modal.mcp .kvadd { margin-top:6px; }
-  .modal.mcp .ferr { color:#ff8080; font-size:11px; line-height:1.5; margin-top:8px; }
+  .modal.mcp .ferr { color:var(--red); font-size:11px; line-height:1.5; margin-top:8px; }
   .modal.mcp .ferr:empty { display:none; }
   .modal.mcp .mcpsw { display:flex; align-items:center; gap:8px; margin-top:10px; font-size:12px; color:var(--fg); }
   .modal.mcp .mcpsw .switch { flex:none; }
   .modal.mcpimport textarea.paste { min-height:150px; }
   .modal.mcpimport .mcpprev { font-size:11px; color:var(--muted); line-height:1.6; margin-top:6px; word-break:break-all; }
   .modal.mcpimport .mcpprev b { color:var(--fg); }
-  .modal.mcpimport .mcpprev .bad { color:#ff8080; }
+  .modal.mcpimport .mcpprev .bad { color:var(--red); }
   .modal.mcpimport .mcpopts { display:flex; flex-wrap:wrap; gap:12px; margin-top:8px; font-size:12px; }
   .modal.mcpimport .mcpopts label, .modal.mcpcc .mcpopts label { display:inline-flex; align-items:center; gap:6px; margin:0; color:var(--fg); font-size:12px; cursor:pointer; }
   .modal.mcpcc .mcpopts { display:flex; flex-wrap:wrap; gap:12px; margin:8px 0 0; font-size:12px; }
-  .ccrow .ccsub .tag.tp { color:#5fd4dc; border-color:rgba(95,212,220,.4); font-size:10px; padding:0 5px; }
+  .ccrow .ccsub .tag.tp { color:var(--vision-fg); border-color:rgba(95,212,220,.4); font-size:10px; padding:0 5px; }
   .ccrow .ccsub .tag.tp.http { color:rgb(var(--accent-edge)); border-color:rgba(var(--accent-rgb),.5); }
   .ccrow .ccsub .tag.warn { color:var(--yellow); border-color:rgba(210,153,34,.45); font-size:10px; padding:0 5px; }
   .btn .ccmini { width:14px; height:14px; border-radius:3px; margin-right:5px; vertical-align:-2px; }
@@ -3608,7 +3577,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .agent-card .aseghead .p { flex:1 1 0; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:var(--mono); }
   .agent-card .aseghead .iconbtn { width:22px; height:22px; }
   .agent-card .arow { display:flex; align-items:center; gap:8px; padding:7px 8px; border-radius:8px; min-width:0; }
-  .agent-card .arow:hover { background:rgba(255,255,255,.03); }
+  .agent-card .arow:hover { background:var(--hover-bg); }
   .agent-card .arow .ltext { flex:1 1 0; min-width:0; overflow:hidden; }
   .agent-card .arow .ln { display:flex; align-items:center; gap:6px; min-width:0; font-size:12.5px; }
   .agent-card .arow .ln .nm { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
@@ -3639,7 +3608,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
 
   .ctxmgr-card .cseghead { font-size:11px; color:var(--muted); font-weight:600; padding:6px 2px 2px; }
   .ctxmgr-card .crow { display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:8px; min-width:0; }
-  .ctxmgr-card .crow:hover { background:rgba(255,255,255,.03); }
+  .ctxmgr-card .crow:hover { background:var(--hover-bg); }
   .ctxmgr-card .crow .ltext { flex:1 1 0; min-width:0; overflow:hidden; }
   .ctxmgr-card .crow .ln { display:flex; align-items:center; gap:6px; min-width:0; font-size:12.5px; }
   .ctxmgr-card .crow .ln .nm { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -3661,7 +3630,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   .modal.prompt { max-width:420px; }
   .modal.connect { max-width:420px; }
 
-  /* Kiro 风格浮动气泡提示 / 备注窗口：紫色基调炫彩毛玻璃风格（极光多重微光 + 玫瑰粉&电光青光晕 + 高斯滤波与高饱和水晶质感） */
+  /* 浮层提示跟随宿主主题。 */
   #kTip {
     position: fixed;
     z-index: 10000;
@@ -3675,27 +3644,13 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     padding: 8px 13px;
     font-size: 11.5px;
     line-height: 1.52;
-    color: #ffffff;
-    background:
-      radial-gradient(circle at 12% 18%, rgba(192, 132, 252, 0.48) 0%, transparent 48%),
-      radial-gradient(circle at 88% 18%, rgba(244, 114, 182, 0.36) 0%, transparent 45%),
-      radial-gradient(circle at 85% 82%, rgba(56, 189, 248, 0.30) 0%, transparent 52%),
-      radial-gradient(circle at 20% 80%, rgba(139, 92, 246, 0.35) 0%, transparent 50%),
-      linear-gradient(135deg, rgba(42, 18, 78, 0.78) 0%, rgba(22, 14, 44, 0.84) 60%, rgba(14, 9, 28, 0.90) 100%);
-    border: 1px solid rgba(216, 180, 254, 0.65);
-    border-radius: 9px;
-    box-shadow:
-      0 12px 32px rgba(0, 0, 0, 0.55),
-      0 0 20px rgba(168, 85, 247, 0.45),
-      0 0 8px rgba(56, 189, 248, 0.25),
-      inset 0 1px 1px rgba(255, 255, 255, 0.45),
-      inset 0 0 12px rgba(192, 132, 252, 0.22);
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75), 0 0 8px rgba(216, 180, 254, 0.7);
-    word-break: break-all;
+    color: var(--tooltip-fg);
+    background: var(--tooltip-bg);
+    border: 1px solid var(--tooltip-border);
+    border-radius: 8px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.16);
     overflow-wrap: anywhere;
     white-space: normal;
-    backdrop-filter: blur(16px) saturate(190%);
-    -webkit-backdrop-filter: blur(16px) saturate(190%);
   }
   #kTip.show {
     opacity: 1;
@@ -3706,17 +3661,23 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   /* 富文本 Tooltip 卡片排版 */
   .tip-card { display:flex; flex-direction:column; gap:6px; min-width:140px; }
   .tip-hdr { display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:10.5px; opacity:.9; border-bottom:1px solid rgba(255,255,255,.15); padding-bottom:4px; }
-  .tip-date { font-weight:700; color:#ffffff; }
-  .tip-req { color:#e2e8f0; font-size:10px; }
+  .tip-date { font-weight:700; color:var(--tooltip-fg); }
+  .tip-req { color:var(--tooltip-fg); font-size:10px; }
   .tip-total { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin:2px 0; }
-  .tip-lbl { font-size:11px; color:#e2e8f0; }
-  .tip-val { font-size:14px; font-weight:700; color:#ffffff; text-shadow:0 0 8px rgba(var(--accent-rgb),.85); font-variant-numeric:tabular-nums; }
+  .tip-lbl { font-size:11px; color:var(--tooltip-fg); }
+  .tip-val { font-size:14px; font-weight:700; color:var(--tooltip-fg); font-variant-numeric:tabular-nums; }
   .tip-models { display:flex; flex-direction:column; gap:4px; border-top:1px dashed rgba(255,255,255,.15); padding-top:4px; margin-top:2px; }
   .tip-mrow { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:10.5px; }
   .tip-mleft { display:flex; align-items:center; gap:5px; min-width:0; }
   .tip-mdot { width:6px; height:6px; border-radius:50%; flex:none; }
-  .tip-mname { color:#cbd5e1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:130px; }
-  .tip-mval { color:#ffffff; font-weight:600; flex:none; font-variant-numeric:tabular-nums; }
+  .tip-mname { color:var(--tooltip-fg); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:130px; }
+  .tip-mval { color:var(--tooltip-fg); font-weight:600; flex:none; font-variant-numeric:tabular-nums; }
+  :is(button, a[href], input, textarea, select, [tabindex]):focus-visible {
+    outline: 2px solid var(--focus-border);
+    outline-offset: 2px;
+  }
+  .switch:focus-within .slider { outline:2px solid var(--focus-border); outline-offset:2px; }
+  body.vscode-high-contrast .badge, body.vscode-high-contrast-light .badge { border:1px solid var(--border); }
 </style>
 </head>
 <body>
@@ -4925,7 +4886,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     const open = forceOpen || (selOpen[title] !== undefined ? selOpen[title] : defaultOpen);
     const card = document.createElement('div'); card.className = 'selcard' + (open ? ' open' : '');
     const head = document.createElement('div'); head.className = 'selcardhead';
-    const ch = document.createElement('span'); ch.className = 'gchev'; ch.textContent = '▶'; head.appendChild(ch);
+    const ch = document.createElement('span'); ch.className = 'gchev'; ch.setAttribute('aria-hidden','true'); head.appendChild(ch);
     const t = document.createElement('span'); t.className = 't'; t.textContent = title; head.appendChild(t);
     if (count != null && count !== '') { const c = document.createElement('span'); c.className = 'gcnt'; c.textContent = count; head.appendChild(c); }
     const body = document.createElement('div'); body.className = 'selcardbody' + (open ? '' : ' collapsed');
@@ -6519,7 +6480,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   }
   function groupHead(p, rightText, foldable) {
     const gh = document.createElement('div'); gh.className = 'mgrouphead' + (foldable ? ' fold' : '');
-    if (foldable) { const ch = document.createElement('span'); ch.className = 'gchev'; ch.textContent = '▶'; gh.appendChild(ch); }
+    if (foldable) { const ch = document.createElement('span'); ch.className = 'gchev'; ch.setAttribute('aria-hidden','true'); gh.appendChild(ch); }
     gh.appendChild(iconEl(p.name, p.iconId, logoFallback(p)));
     const gn = document.createElement('span'); gn.className = 'gn'; gn.textContent = p.name; gh.appendChild(gn);
     if (rightText) { const gc = document.createElement('span'); gc.className = 'gc'; gc.textContent = rightText; gh.appendChild(gc); }

@@ -63,6 +63,8 @@ kiro --install-extension api2kiro-dual-<version>.vsix --force
 
 侧栏保存选择与 Kiro 聊天框接收新列表是两步。扩展会尝试无重载同步；若原生刷新没有确认收到新增模型，先等当前任务结束，再用命令面板的 `Developer: Reload Window` 重载，打开聊天框右下角选择器核对。仅看到侧栏中的模型，不算原生选择器已更新。
 
+**界面（4.13.75）**：侧栏使用实底和清楚的选中描边，右下角模型选择器沿用 Kiro 的主题与勾选标记。升级后如仍看到旧光晕，请按提示重载一次，让 Kiro 载入新的界面样式。
+
 > 需要 Kiro IDE（本扩展声明依赖内置的 `kiro.kiroAgent`），纯 VS Code 中不会激活。Kiro 1.0.411 / 1.0.437 / 1.1.14 上做过真机手测；1.2.56 **只按文件结构在离线夹具上验证过**（
 `node dev/verify-selector-patch.js` / `node dev/verify-startup-race.js` 的只读副本夹具），未在运行中的 1.2.56 里逐项手测。1.1.14 起 Kiro 把聊天界面拆到 `kiro-ui-session-details`，两份 chunk 各自独立压缩、补丁逐份覆盖；1.2 起模型选择器改为带搜索的模型面板，补丁按两代结构分别适配。
 

@@ -580,125 +580,121 @@ const CARD_CSS = `${START}
 }
 
 /* ==========================================================================
-   1.2 代模型面板（4.13.64，Kiro 1.2.56 起的 ModelPanel / ModelOptionRow）：只命中 a2kRowFix 打了
-   data-a2k-grp 的分组标题行与 .a2k-caps-box 徽章节点，与 1.1 代选项行的规则无交集。
-   卡片头内部（.a2k-card-head / .a2k-logo / .a2k-title / .a2k-count / .a2k-chev）与徽章（.a2k-cap*）沿用上面的规则。
-   面板自己管宽度与选中滚动，不打 1.1 代的菜单宽度 / resize / 居中补丁。
+   1.2+ ModelPanel：原生颜色负责菜单、模型名称、选中勾、搜索输入与 Effort。
+   只为 API4Kiro 自己渲染的分组、徽章和折叠按钮补样式，继承宿主浅色/深色/高对比主题。
    ========================================================================== */
-/* 隐藏原生 check 占位，消除选中与未选中行的缩进差异，让模型名称垂直水平完全对齐 */
-.kiro-model-panel-option .kiro-model-panel-option-check{display:none !important;}
+.kiro-model-panel-option[data-a2k-grp="1"] {
+  cursor: default !important;
+  padding-block: 8px 5px !important;
+  border-top: 1px solid var(--vscode-contrastBorder, var(--vscode-dropdown-border, transparent)) !important;
+  background: var(--vscode-dropdown-background, Canvas) !important;
+  color: var(--vscode-dropdown-foreground, var(--vscode-foreground, CanvasText)) !important;
+}
+.kiro-model-panel-option[data-a2k-grp="1"]:first-child { border-top-color: transparent !important; }
+.kiro-model-panel-option[data-a2k-grp="1"] .kiro-model-panel-option-header { display: none !important; }
+.kiro-model-panel-option[data-a2k-grp="1"] .kiro-model-panel-option-description {
+  display: block !important;
+  color: inherit !important;
+  opacity: 1 !important;
+}
+.kiro-model-panel-option[data-a2k-grp="1"] :is(.a2k-title, .a2k-chev, .a2k-logo) { color: inherit !important; }
+.kiro-model-panel-option[data-a2k-grp="1"] .a2k-logo,
+.kiro-model-panel-option[data-a2k-mdl="1"] .a2k-cap {
+  background: transparent !important;
+  border-color: currentColor !important;
+  color: inherit !important;
+  box-shadow: none !important;
+}
+.kiro-model-panel-option[data-a2k-mdl="1"]:has(.a2k-caps-box) .chat-input-popup-option-content {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+.kiro-model-panel-option[data-a2k-mdl="1"]:has(.a2k-caps-box) .kiro-model-panel-option-header {
+  flex: 1 1 auto !important;
+}
+.kiro-model-panel-option[data-a2k-mdl="1"] .kiro-model-panel-option-description:has(.a2k-caps-box) {
+  display: inline-flex !important;
+  flex: none !important;
+  align-items: center !important;
+  margin: 0 !important;
+  color: inherit !important;
+  opacity: 1 !important;
+}
 
-/* 渠道卡片头（v2 ModelPanel 形态） */
-.kiro-model-panel-option[data-a2k-grp="1"]{cursor:default !important;margin:8px 6px 0 !important;padding:7px 10px !important;border-radius:8px 8px 0 0 !important;background:rgba(255,255,255,.035) !important;border:1px solid rgba(255,255,255,.11) !important;border-bottom:1px solid rgba(255,255,255,.06) !important;box-sizing:border-box !important;}
-.kiro-model-panel-option[data-a2k-grp="1"]:first-child{margin-top:4px !important;}
-.kiro-model-panel-option[data-a2k-grp="1"] .kiro-model-panel-option-header{display:none !important;}
-.kiro-model-panel-option[data-a2k-grp="1"] .kiro-model-panel-option-description{display:block !important;color:inherit !important;opacity:1 !important;}
+.kiro-model-panel-body:is(.a2k-expanded, .a2k-collapsed) .a2k-codex-header {
+  flex: none !important;
+  display: flex !important;
+  min-width: 0 !important;
+  padding: 7px 10px !important;
+}
+.kiro-model-panel-body:is(.a2k-expanded, .a2k-collapsed) .a2k-codex-capsule {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  padding: 5px 8px !important;
+  box-sizing: border-box !important;
+  border: 1px solid var(--vscode-contrastBorder, var(--vscode-dropdown-border, ButtonBorder)) !important;
+  border-radius: 6px !important;
+  background: var(--vscode-dropdown-background, Canvas) !important;
+  color: var(--vscode-dropdown-foreground, var(--vscode-foreground, CanvasText)) !important;
+  font: inherit !important;
+  text-align: start !important;
+  cursor: pointer !important;
+}
+.kiro-model-panel-body:is(.a2k-expanded, .a2k-collapsed) .a2k-codex-capsule:hover {
+  background: var(--vscode-list-hoverBackground, var(--vscode-dropdown-background, Canvas)) !important;
+  color: var(--vscode-list-hoverForeground, var(--vscode-dropdown-foreground, CanvasText)) !important;
+}
+.kiro-model-panel-body:is(.a2k-expanded, .a2k-collapsed) .a2k-codex-capsule:focus-visible {
+  outline: 2px solid var(--vscode-focusBorder, Highlight) !important;
+  outline-offset: -2px !important;
+}
+.kiro-model-selector-popup[data-keyboard-nav="true"] .kiro-model-panel-body.a2k-expanded .kiro-model-panel-option[data-active="true"] {
+  outline: 2px solid currentColor !important;
+  outline-offset: -2px !important;
+}
+.kiro-model-panel-body:is(.a2k-expanded, .a2k-collapsed) .a2k-codex-capsule-model {
+  display: block !important;
+  min-width: 0 !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.kiro-model-panel-body:is(.a2k-expanded, .a2k-collapsed) .a2k-codex-capsule-effort {
+  flex: none !important;
+  white-space: nowrap !important;
+  font-size: 0.9em !important;
+}
 
-/* 模型卡片内部行：形成封闭的左右边框与行间分隔线，构筑完整轮廓 */
-.kiro-model-panel-option:not([data-a2k-grp="1"]){margin:0 6px !important;padding:6px 10px !important;min-height:28px !important;box-sizing:border-box !important;background:rgba(255,255,255,.015) !important;border-left:1px solid rgba(255,255,255,.11) !important;border-right:1px solid rgba(255,255,255,.11) !important;border-top:none !important;border-bottom:1px solid rgba(255,255,255,.05) !important;border-radius:0 !important;transition:background .12s ease !important;}
-.kiro-model-panel-option:not([data-a2k-grp="1"]):hover{background:rgba(255,255,255,.04) !important;}
-
-/* 卡片最后一项闭合下半圆角与底边 */
-.kiro-model-panel-option[data-a2k-last="1"],
-.kiro-model-panel-option:not([data-a2k-grp="1"]):has(+ .kiro-model-panel-option[data-a2k-grp="1"]),
-.kiro-model-panel-option:not([data-a2k-grp="1"]):last-child{border-radius:0 0 8px 8px !important;border-bottom:1px solid rgba(255,255,255,.11) !important;margin-bottom:8px !important;}
-
-/* 激活选中的模型格子高亮（与右侧侧栏 1:1 一致） */
-.kiro-model-panel-option[data-selected="true"]:not([data-a2k-grp="1"]){background:rgba(166,108,255,.18) !important;box-shadow:inset 0 0 0 1px rgba(210,190,255,.45), 0 0 8px rgba(166,108,255,.25) !important;}
-.kiro-model-panel-option[data-selected="true"]:not([data-a2k-grp="1"]) .chat-input-popup-option-name{color:#ffffff !important;font-weight:600 !important;text-shadow:0 0 8px rgba(166,108,255,.5) !important;}
-
-.kiro-model-panel-option-description > .a2k-caps-box{margin-top:0 !important;display:inline-flex !important;}
-
-/* ==========================================================================
-   Codex 风格 Effort 档位选择器与紧凑胶囊顶栏（4.13.70，荧光紫品牌主题）
-   借鉴 Codex 经典胶囊分段轨道 + 纯白立体圆球滑块 + 亮暗分段刻度点，融合我方荧光紫渐变
-   ========================================================================== */
-.a2k-codex-header{position:relative !important;display:flex !important;align-items:center !important;justify-content:center !important;padding:7px 18px 3px 18px !important;width:100% !important;box-sizing:border-box !important;user-select:none !important;}
-.a2k-codex-capsule{display:inline-flex !important;flex-direction:row !important;align-items:center !important;justify-content:center !important;gap:10px !important;background:linear-gradient(180deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.035) 100%) !important;border:1px solid rgba(255,255,255,.15) !important;border-radius:999px !important;padding:0 16px !important;cursor:pointer !important;outline:none !important;transition:all .2s cubic-bezier(.4,0,.2,1) !important;max-width:340px !important;height:34px !important;box-sizing:border-box !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.20),inset 0 -1px 0 rgba(0,0,0,.35),0 2px 8px rgba(0,0,0,.28) !important;backdrop-filter:blur(8px) !important;-webkit-backdrop-filter:blur(8px) !important;}
-.a2k-codex-capsule:hover{background:linear-gradient(180deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.06) 100%) !important;border-color:rgba(168,85,247,.55) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 0 14px rgba(168,85,247,.32),0 3px 10px rgba(0,0,0,.35) !important;}
-.a2k-codex-capsule:active{transform:scale(.975) !important;}
-.a2k-codex-capsule-effort{display:inline-flex !important;align-items:center !important;gap:3px !important;background:rgba(168,85,247,.18) !important;border:1px solid rgba(192,132,252,.32) !important;border-radius:999px !important;padding:1.5px 8px 1.5px 9px !important;font-size:11px !important;font-weight:650 !important;color:#e9d5ff !important;letter-spacing:.35px !important;line-height:1.35 !important;white-space:nowrap !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 1px 3px rgba(0,0,0,.20) !important;}
-.a2k-codex-capsule-model{font-size:13.5px !important;font-weight:600 !important;color:#ffffff !important;line-height:1.35 !important;letter-spacing:.2px !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;max-width:230px !important;display:inline-block !important;text-shadow:0 1px 2px rgba(0,0,0,.40) !important;}
-.a2k-codex-capsule-arrow{font-size:11.5px !important;color:#d8b4fe !important;opacity:.9 !important;margin-left:1px !important;}
-.a2k-codex-reset{position:absolute !important;right:14px !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;width:26px !important;height:26px !important;border:none !important;background:transparent !important;color:rgba(255,255,255,.45) !important;cursor:pointer !important;outline:none !important;border-radius:50% !important;transition:all .15s ease !important;}
-.a2k-codex-reset:hover{color:#d8b4fe !important;background:rgba(168,85,247,.12) !important;}
-.a2k-codex-reset.a2k-dimmed{opacity:.35 !important;cursor:default !important;}
-
-/* 折叠态（默认打开）：仅显示顶栏胶囊与 Effort 滑条，隐藏搜索框与全部模型列表 */
-.chat-input-popup-menu:has(.a2k-collapsed){max-width:calc(100vw - 20px) !important;box-sizing:border-box !important;overflow:visible !important;}
-.kiro-model-panel-body.a2k-collapsed{height:auto !important;min-height:0 !important;max-width:100% !important;padding:2px 0 2px 0 !important;box-sizing:border-box !important;overflow:visible !important;}
+/* 折叠态保留原生 Effort（含键盘操作与恢复默认）；展开时搜索独占一行，名单仍由原生滚动。 */
+.kiro-model-selector-popup:has(.kiro-model-panel-body.a2k-collapsed) {
+  overflow: visible !important;
+}
+.kiro-model-panel-body.a2k-collapsed {
+  height: auto !important;
+}
 .kiro-model-panel-body.a2k-collapsed .kiro-model-panel-header,
 .kiro-model-panel-body.a2k-collapsed .kiro-model-selector-list,
-.kiro-model-panel-body.a2k-collapsed .kiro-model-selector-empty{display:none !important;}
-.kiro-model-panel-body.a2k-collapsed .kiro-model-panel-settings{border-top:none !important;padding-top:0 !important;}
-
-/* 展开态：模型在左侧，模型搜索框在右侧，同行并排；隐藏底部的 Effort 选择器；列表容器约束高度与支持平滑滚动 */
-.kiro-model-panel-body.a2k-expanded{display:grid !important;grid-template-columns:auto 1fr !important;grid-template-rows:auto minmax(0,1fr) !important;align-items:stretch !important;border-bottom:none !important;height:100% !important;min-height:0 !important;overflow:hidden !important;}
-.kiro-model-panel-body.a2k-expanded .a2k-codex-header{grid-column:1 !important;grid-row:1 !important;display:flex !important;align-items:center !important;justify-content:flex-start !important;padding:6px 6px 6px 10px !important;width:auto !important;border-bottom:1px solid rgba(255,255,255,0.08) !important;}
-.kiro-model-panel-body.a2k-expanded .a2k-codex-capsule{max-width:250px !important;}
-.kiro-model-panel-body.a2k-expanded .a2k-codex-reset{display:none !important;}
-.kiro-model-panel-body.a2k-expanded .kiro-model-panel-header{grid-column:2 !important;grid-row:1 !important;display:flex !important;align-items:center !important;padding:6px 10px 6px 4px !important;border-bottom:1px solid rgba(255,255,255,0.08) !important;min-width:0 !important;}
-.kiro-model-panel-body.a2k-expanded .kiro-model-selector-search{width:100% !important;min-width:0 !important;height:34px !important;background:linear-gradient(180deg,rgba(255,255,255,.07) 0%,rgba(255,255,255,.03) 100%) !important;border:1px solid rgba(255,255,255,0.14) !important;border-radius:8px !important;padding:6px 12px !important;color:#ffffff !important;font-size:13px !important;outline:none !important;box-sizing:border-box !important;box-shadow:inset 0 1px 2px rgba(0,0,0,0.25) !important;transition:all .2s ease !important;}
-.kiro-model-panel-body.a2k-expanded .kiro-model-selector-search:focus{border-color:#a855f7 !important;box-shadow:0 0 8px rgba(168,85,247,0.35),inset 0 1px 2px rgba(0,0,0,0.2) !important;}
-.kiro-model-panel-body.a2k-expanded .kiro-model-selector-list,
-.kiro-model-panel-body.a2k-expanded .kiro-model-selector-empty{grid-column:1 / -1 !important;grid-row:2 !important;min-height:0 !important;height:100% !important;overflow-y:auto !important;align-self:stretch !important;}
-.kiro-model-panel-body.a2k-expanded .kiro-model-selector-list::-webkit-scrollbar{width:8px !important;}
-.kiro-model-panel-body.a2k-expanded .kiro-model-selector-list::-webkit-scrollbar-track{background:transparent !important;}
-.kiro-model-panel-body.a2k-expanded .kiro-model-selector-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,.22) !important;border-radius:999px !important;border:2px solid transparent !important;background-clip:padding-box !important;}
-.kiro-model-panel-body.a2k-expanded .kiro-model-selector-list::-webkit-scrollbar-thumb:hover{background:rgba(168,85,247,.6) !important;border:2px solid transparent !important;background-clip:padding-box !important;}
-.kiro-model-panel-body.a2k-expanded .kiro-model-panel-settings,
-.kiro-model-panel-body.a2k-expanded .kiro-model-panel-section{display:none !important;}
-
-/* 隐藏冗余的原生 Effort 文本与默认按钮，由 Codex 胶囊顶栏统一呈现 */
-.kiro-model-panel-body .kiro-model-panel-section-label,
-.kiro-model-panel-body .kiro-model-panel-effort-status{display:none !important;}
-.kiro-model-panel-body .kiro-model-panel-section-header{gap:0 !important;width:100% !important;}
-.kiro-model-panel-body .kiro-model-panel-section{padding:2px 18px 6px 18px !important;border-top:none !important;background:transparent !important;box-sizing:border-box !important;overflow:visible !important;width:100% !important;}
-
-/* 隐藏顶部搜索栏原生的 "Model" 文本标签，让搜索框自由伸展 */
-.kiro-model-panel-title{display:none !important;}
-
-/* 隐藏模型列表中每行条目右侧冗余的 Effort 图标 */
-.kiro-model-panel-option-glyphs{display:none !important;}
-
-/* 模型能力徽章与名称同行显示，非压缩不折行 */
-.kiro-model-panel-option .chat-input-popup-option-content{display:flex !important;flex-direction:row !important;align-items:center !important;justify-content:space-between !important;width:100% !important;gap:8px !important;min-width:0 !important;}
-.kiro-model-panel-option .kiro-model-panel-option-header{display:inline-flex !important;align-items:center !important;flex:1 1 auto !important;min-width:0 !important;}
-.kiro-model-panel-option .chat-input-popup-option-name{font-size:12px !important;font-weight:500 !important;color:#e6edf3 !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;max-width:none !important;}
-.kiro-model-panel-option .kiro-model-panel-option-description{display:inline-flex !important;align-items:center !important;flex:0 0 auto !important;margin:0 0 0 auto !important;padding:0 !important;}
-
-.kiro-model-panel-slider{-webkit-appearance:none !important;appearance:none !important;flex:1 1 auto !important;min-width:0 !important;width:100% !important;height:26px !important;background:transparent !important;outline:none !important;margin:0 !important;padding:0 !important;cursor:pointer !important;--dot0:#ffffff;--dot1:rgba(255,255,255,.32);--dot2:rgba(255,255,255,.32);--dot3:rgba(255,255,255,.32);--dot4:rgba(255,255,255,.32);--fill-width:12px;}
-.kiro-model-panel-slider[value="0"],.kiro-model-panel-slider[aria-valuenow="0"]{--fill-width:12px !important;--dot0:#ffffff !important;--dot1:rgba(255,255,255,.32) !important;--dot2:rgba(255,255,255,.32) !important;--dot3:rgba(255,255,255,.32) !important;--dot4:rgba(255,255,255,.32) !important;}
-
-/* 2 档（max="1"：2 个刻度点） */
-.kiro-model-panel-slider[max="1"]::-webkit-slider-runnable-track{width:100% !important;height:18px !important;border-radius:999px !important;background-image:radial-gradient(circle at 12px 50%,var(--dot0) 0,var(--dot0) 2.5px,transparent 3.2px),radial-gradient(circle at calc(100% - 12px) 50%,var(--dot1) 0,var(--dot1) 2.5px,transparent 3.2px),linear-gradient(90deg,#c084fc 0%,#9333ea 40%,#7c3aed 70%,#4c1d95 100%),linear-gradient(rgba(255,255,255,.13),rgba(255,255,255,.13)) !important;background-size:100% 100%,100% 100%,var(--fill-width,12px) 100%,100% 100% !important;background-position:0 0,0 0,left center,0 0 !important;background-repeat:no-repeat !important;box-shadow:inset 0 1.5px 3px rgba(0,0,0,.45),inset 0 -1px 0 rgba(255,255,255,.08) !important;transition:background-size .12s cubic-bezier(.4,0,.2,1) !important;}
-.kiro-model-panel-slider[max="1"][aria-valuetext="Low" i],.kiro-model-panel-slider[max="1"][aria-valuetext="None" i],.kiro-model-panel-slider[max="1"][aria-valuetext="Off" i]{--fill-width:12px;--dot0:#ffffff;--dot1:rgba(255,255,255,.32);}
-.kiro-model-panel-slider[max="1"][aria-valuetext="High" i],.kiro-model-panel-slider[max="1"][aria-valuetext="On" i]{--fill-width:100%;--dot0:#ffffff;--dot1:#ffffff;}
-
-/* 3 档（max="2"：3 个刻度点，如 GPT-5.5 / Claude） */
-.kiro-model-panel-slider[max="2"]::-webkit-slider-runnable-track{width:100% !important;height:18px !important;border-radius:999px !important;background-image:radial-gradient(circle at 12px 50%,var(--dot0) 0,var(--dot0) 2.5px,transparent 3.2px),radial-gradient(circle at 50% 50%,var(--dot1) 0,var(--dot1) 2.5px,transparent 3.2px),radial-gradient(circle at calc(100% - 12px) 50%,var(--dot2) 0,var(--dot2) 2.5px,transparent 3.2px),linear-gradient(90deg,#c084fc 0%,#9333ea 40%,#7c3aed 70%,#4c1d95 100%),linear-gradient(rgba(255,255,255,.13),rgba(255,255,255,.13)) !important;background-size:100% 100%,100% 100%,100% 100%,var(--fill-width,12px) 100%,100% 100% !important;background-position:0 0,0 0,0 0,left center,0 0 !important;background-repeat:no-repeat !important;box-shadow:inset 0 1.5px 3px rgba(0,0,0,.45),inset 0 -1px 0 rgba(255,255,255,.08) !important;transition:background-size .12s cubic-bezier(.4,0,.2,1) !important;}
-.kiro-model-panel-slider[max="2"][aria-valuetext="Low" i],.kiro-model-panel-slider[max="2"][aria-valuetext="None" i]{--fill-width:12px;--dot0:#ffffff;--dot1:rgba(255,255,255,.32);--dot2:rgba(255,255,255,.32);}
-.kiro-model-panel-slider[max="2"][aria-valuetext="Medium" i]{--fill-width:50%;--dot0:#ffffff;--dot1:#ffffff;--dot2:rgba(255,255,255,.32);}
-.kiro-model-panel-slider[max="2"][aria-valuetext="High" i]{--fill-width:100%;--dot0:#ffffff;--dot1:#ffffff;--dot2:#ffffff;}
-
-/* 4 档（max="3"：4 个刻度点） */
-.kiro-model-panel-slider[max="3"]::-webkit-slider-runnable-track{width:100% !important;height:18px !important;border-radius:999px !important;background-image:radial-gradient(circle at 12px 50%,var(--dot0) 0,var(--dot0) 2.5px,transparent 3.2px),radial-gradient(circle at calc(33.333% + 4px) 50%,var(--dot1) 0,var(--dot1) 2.5px,transparent 3.2px),radial-gradient(circle at calc(66.667% - 4px) 50%,var(--dot2) 0,var(--dot2) 2.5px,transparent 3.2px),radial-gradient(circle at calc(100% - 12px) 50%,var(--dot3) 0,var(--dot3) 2.5px,transparent 3.2px),linear-gradient(90deg,#c084fc 0%,#9333ea 40%,#7c3aed 70%,#4c1d95 100%),linear-gradient(rgba(255,255,255,.13),rgba(255,255,255,.13)) !important;background-size:100% 100%,100% 100%,100% 100%,100% 100%,var(--fill-width,12px) 100%,100% 100% !important;background-position:0 0,0 0,0 0,0 0,left center,0 0 !important;background-repeat:no-repeat !important;box-shadow:inset 0 1.5px 3px rgba(0,0,0,.45),inset 0 -1px 0 rgba(255,255,255,.08) !important;transition:background-size .12s cubic-bezier(.4,0,.2,1) !important;}
-.kiro-model-panel-slider[max="3"][aria-valuetext="None" i]{--fill-width:12px;--dot0:#ffffff;--dot1:rgba(255,255,255,.32);--dot2:rgba(255,255,255,.32);--dot3:rgba(255,255,255,.32);}
-.kiro-model-panel-slider[max="3"][aria-valuetext="Low" i]{--fill-width:calc(33.333% + 4px);--dot0:#ffffff;--dot1:#ffffff;--dot2:rgba(255,255,255,.32);--dot3:rgba(255,255,255,.32);}
-.kiro-model-panel-slider[max="3"][aria-valuetext="Medium" i]{--fill-width:calc(66.667% - 4px);--dot0:#ffffff;--dot1:#ffffff;--dot2:#ffffff;--dot3:rgba(255,255,255,.32);}
-.kiro-model-panel-slider[max="3"][aria-valuetext="High" i],.kiro-model-panel-slider[max="3"][aria-valuetext="Max" i],.kiro-model-panel-slider[max="3"][aria-valuetext="xHigh" i]{--fill-width:100%;--dot0:#ffffff;--dot1:#ffffff;--dot2:#ffffff;--dot3:#ffffff;}
-
-/* 5 档（max="4"：5 个刻度点）及默认兜底 */
-.kiro-model-panel-slider[max="4"]::-webkit-slider-runnable-track,.kiro-model-panel-slider:not([max])::-webkit-slider-runnable-track{width:100% !important;height:18px !important;border-radius:999px !important;background-image:radial-gradient(circle at 12px 50%,var(--dot0) 0,var(--dot0) 2.5px,transparent 3.2px),radial-gradient(circle at calc(25% + 6px) 50%,var(--dot1) 0,var(--dot1) 2.5px,transparent 3.2px),radial-gradient(circle at 50% 50%,var(--dot2) 0,var(--dot2) 2.5px,transparent 3.2px),radial-gradient(circle at calc(75% - 6px) 50%,var(--dot3) 0,var(--dot3) 2.5px,transparent 3.2px),radial-gradient(circle at calc(100% - 12px) 50%,var(--dot4) 0,var(--dot4) 2.5px,transparent 3.2px),linear-gradient(90deg,#c084fc 0%,#9333ea 40%,#7c3aed 70%,#4c1d95 100%),linear-gradient(rgba(255,255,255,.13),rgba(255,255,255,.13)) !important;background-size:100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,var(--fill-width,12px) 100%,100% 100% !important;background-position:0 0,0 0,0 0,0 0,0 0,left center,0 0 !important;background-repeat:no-repeat !important;box-shadow:inset 0 1.5px 3px rgba(0,0,0,.45),inset 0 -1px 0 rgba(255,255,255,.08) !important;transition:background-size .12s cubic-bezier(.4,0,.2,1) !important;}
-.kiro-model-panel-slider[max="4"][aria-valuetext="None" i]{--fill-width:12px;--dot0:#ffffff;--dot1:rgba(255,255,255,.32);--dot2:rgba(255,255,255,.32);--dot3:rgba(255,255,255,.32);--dot4:rgba(255,255,255,.32);}
-.kiro-model-panel-slider[max="4"][aria-valuetext="Low" i]{--fill-width:calc(25% + 6px);--dot0:#ffffff;--dot1:#ffffff;--dot2:rgba(255,255,255,.32);--dot3:rgba(255,255,255,.32);--dot4:rgba(255,255,255,.32);}
-.kiro-model-panel-slider[max="4"][aria-valuetext="Medium" i]{--fill-width:50%;--dot0:#ffffff;--dot1:#ffffff;--dot2:#ffffff;--dot3:rgba(255,255,255,.32);--dot4:rgba(255,255,255,.32);}
-.kiro-model-panel-slider[max="4"][aria-valuetext="High" i]{--fill-width:calc(75% - 6px);--dot0:#ffffff;--dot1:#ffffff;--dot2:#ffffff;--dot3:#ffffff;--dot4:rgba(255,255,255,.32);}
-.kiro-model-panel-slider[max="4"][aria-valuetext="Max" i],.kiro-model-panel-slider[max="4"][aria-valuetext="xHigh" i]{--fill-width:100%;--dot0:#ffffff;--dot1:#ffffff;--dot2:#ffffff;--dot3:#ffffff;--dot4:#ffffff;}
-
-.kiro-model-panel-slider::-webkit-slider-thumb{-webkit-appearance:none !important;appearance:none !important;width:24px !important;height:24px !important;border-radius:50% !important;background:#ffffff !important;margin-top:-3px !important;box-shadow:0 2px 6px rgba(0,0,0,.45),inset 0 1px 1px rgba(255,255,255,.8),0 0 1px rgba(0,0,0,.3) !important;cursor:pointer !important;transition:transform .12s ease,box-shadow .15s ease !important;}
-.kiro-model-panel-slider:hover::-webkit-slider-thumb{transform:scale(1.08) !important;box-shadow:0 3px 10px rgba(0,0,0,.5),0 0 10px rgba(168,85,247,.6) !important;}
-.kiro-model-panel-slider:active::-webkit-slider-thumb{transform:scale(.96) !important;}
+.kiro-model-panel-body.a2k-collapsed .kiro-model-selector-empty,
+.kiro-model-panel-body.a2k-expanded .kiro-model-panel-settings { display: none !important; }
+.kiro-model-panel-body.a2k-expanded .kiro-model-panel-header .kiro-model-selector-search {
+  min-height: 30px !important;
+}
+/* 部分宿主浅色主题的占位、匹配提示颜色过淡。沿用成对的正文颜色，用下划线而非色相标记匹配。 */
+.kiro-model-panel-body.a2k-expanded .kiro-model-selector-search::placeholder {
+  color: var(--vscode-input-foreground, var(--vscode-foreground, FieldText)) !important;
+  opacity: 1 !important;
+}
+.kiro-model-panel-body.a2k-expanded .kiro-model-panel-option .kiro-model-panel-match {
+  color: inherit !important;
+  text-decoration: underline !important;
+  text-underline-offset: 0.15em !important;
+}
 ${END}`;
 
 const ORIG_JS_PATTERN =
@@ -1954,7 +1950,7 @@ const ROW_FIX_CANON = ["b"];
  * 自有标识符全部带 `a2k` 前缀（namesCollide 判据，见 CTX_SEL_FN_TEMPLATE 的说明）。
  * **不许出现正则字面量**：codeTokens 不识别正则，里面的引号会打乱分词；HTML 转义用 split/join。
  */
-const ROW_FIX_TEMPLATE = `function a2kRowFix(a2kP){try{const a2kItem=a2kP&&a2kP.item,a2kOpt=a2kItem&&a2kItem.option,a2kD=a2kOpt&&a2kOpt.description;if(typeof a2kD!=="string"||!a2kD.startsWith("__A2K_"))return a2kP;const a2kEsc=a2kS=>String(a2kS==null?"":a2kS).split("&").join("&amp;").split("<").join("&lt;").split(">").join("&gt;").split('"').join("&quot;");const a2kParts=a2kD.split("|");if(a2kParts[0]==="__A2K_GRP__"){let a2kLogo="";try{if(a2kParts[5])a2kLogo='<span class="a2k-logo">'+atob(a2kParts[5])+"</span>"}catch(a2kE){}if(!a2kLogo)a2kLogo=a2kParts[4]==="openai"?'<span class="a2k-logo">${SVG_OPENAI}</span>':'<span class="a2k-logo">'+a2kEsc(a2kParts[3]||"P")+"</span>";return{...a2kP,isSelected:!1,isActive:!1,itemProps:{"aria-disabled":"true","data-a2k-grp":"1",onClick:a2kEv=>{a2kEv&&a2kEv.preventDefault&&a2kEv.preventDefault();a2kEv&&a2kEv.stopPropagation&&a2kEv.stopPropagation()}},item:{...a2kItem,option:{...a2kOpt,description:b.jsx("span",{className:"a2k-card-head",dangerouslySetInnerHTML:{__html:'<span class="a2k-chev">▼</span>'+a2kLogo+'<span class="a2k-title">'+a2kEsc(a2kParts[1])+'</span>'}})}}}}if(a2kParts[0]==="__A2K_MDL__"){const a2kCaps=(a2kParts[1]==="1"?'<span class="a2k-cap a2k-cap-reason" title="推理"><span class="a2k-cap-ico">${SVG_BRAIN}</span></span>':"")+(a2kParts[2]==="1"?'<span class="a2k-cap a2k-cap-vision" title="图片"><span class="a2k-cap-ico">${SVG_IMAGE}</span></span>':"");return{...a2kP,itemProps:{...(a2kP.itemProps||{}),"data-a2k-mdl":"1",...(a2kParts[5]==="1"?{"data-a2k-last":"1"}:{})},item:{...a2kItem,option:{...a2kOpt,description:a2kCaps?b.jsx("span",{className:"a2k-caps-box",dangerouslySetInnerHTML:{__html:a2kCaps}}):void 0}}}}return a2kP}catch(a2kErr){return a2kP}}function a2kReorder(a2kItems,a2kCurId){if(!a2kItems||!a2kItems.length||!a2kCurId)return a2kItems;try{const a2kGroups=[];let a2kCurGrp=null,a2kTargetIdx=-1;for(let a2kIdx=0;a2kIdx<a2kItems.length;a2kIdx++){const a2kIt=a2kItems[a2kIdx],a2kD=a2kIt&&a2kIt.option&&a2kIt.option.description;const a2kIsG=typeof a2kD==="string"&&a2kD.startsWith("__A2K_GRP__|");if(a2kIsG||!a2kCurGrp){a2kCurGrp={header:a2kIsG?a2kIt:null,items:a2kIsG?[]:[a2kIt]};a2kGroups.push(a2kCurGrp)}else{a2kCurGrp.items.push(a2kIt)}if(a2kIt&&a2kIt.option&&a2kIt.option.value===a2kCurId){a2kTargetIdx=a2kGroups.length-1}}if(a2kTargetIdx>0){const a2kTarget=a2kGroups.splice(a2kTargetIdx,1)[0];a2kGroups.unshift(a2kTarget)}const a2kRes=[];for(let a2kG=0;a2kG<a2kGroups.length;a2kG++){const a2kGroup=a2kGroups[a2kG];if(a2kGroup.header)a2kRes.push(a2kGroup.header);for(let a2kM=0;a2kM<a2kGroup.items.length;a2kM++){a2kRes.push(a2kGroup.items[a2kM])}}return a2kRes}catch(_e){return a2kItems}}function a2kSyncSlider(a2kEl){if(!a2kEl)return;try{const a2kMin=Number(a2kEl.min)||0,a2kMax=Number(a2kEl.max)||1,a2kVal=Number(a2kEl.value)||0;const a2kP=a2kMax>a2kMin?(a2kVal-a2kMin)/(a2kMax-a2kMin):0;a2kEl.style.setProperty("--fill-width","calc(12px + "+a2kP+" * (100% - 24px))");for(let a2kI=0;a2kI<=4;a2kI++){a2kEl.style.setProperty("--dot"+a2kI,a2kI<=a2kVal?"#ffffff":"rgba(255,255,255,0.32)")}}catch(_e){}}function a2kRenderCodexHeader(a2kCurId,a2kEffort,a2kDefEffort,a2kItems,a2kIsExp,a2kSetExp,a2kSetEffort){try{let a2kModelName="Auto";if(a2kCurId&&a2kItems){for(let a2kIdx=0;a2kIdx<a2kItems.length;a2kIdx++){const a2kOpt=a2kItems[a2kIdx]&&a2kItems[a2kIdx].option;if(a2kOpt&&a2kOpt.value===a2kCurId){a2kModelName=a2kOpt.name||a2kCurId;break}}if(a2kModelName==="Auto"&&a2kCurId){a2kModelName=a2kCurId}}const a2kEffortLabel=a2kEffort||a2kDefEffort||"Default";const a2kIsDefault=a2kDefEffort?a2kEffort===a2kDefEffort:!a2kEffort;setTimeout(function(){try{if(typeof document!=="undefined"){const a2kSliders=document.querySelectorAll(".kiro-model-panel-slider");for(let a2kK=0;a2kK<a2kSliders.length;a2kK++)a2kSyncSlider(a2kSliders[a2kK])}}catch(_e){}},0);return b.jsxs("div",{className:"a2k-codex-header"+(a2kIsExp?" a2k-exp":""),children:[b.jsxs("button",{type:"button",className:"a2k-codex-capsule",onClick:a2kEv=>{a2kEv&&a2kEv.preventDefault&&a2kEv.preventDefault();a2kEv&&a2kEv.stopPropagation&&a2kEv.stopPropagation();a2kSetExp(!a2kIsExp)},title:a2kIsExp?"收起模型列表":"展开模型列表",children:[b.jsx("span",{className:"a2k-codex-capsule-model",children:a2kModelName}),b.jsxs("span",{className:"a2k-codex-capsule-effort",children:[a2kEffortLabel," ",b.jsx("span",{className:"a2k-codex-capsule-arrow",children:a2kIsExp?"▾":"›"})]})]}),b.jsx("button",{type:"button",className:"a2k-codex-reset"+(a2kIsDefault?" a2k-dimmed":""),onClick:a2kEv=>{a2kEv&&a2kEv.preventDefault&&a2kEv.preventDefault();a2kEv&&a2kEv.stopPropagation&&a2kEv.stopPropagation();if(a2kDefEffort&&a2kSetEffort)a2kSetEffort(a2kDefEffort)},title:"Reset to default effort"+(a2kDefEffort?" ("+a2kDefEffort+")":""),dangerouslySetInnerHTML:{__html:'<svg viewBox=\\"0 0 24 24\\" width=\\"14\\" height=\\"14\\" fill=\\"none\\" stroke=\\"currentColor\\" stroke-width=\\"2\\" stroke-linecap=\\"round\\" stroke-linejoin=\\"round\\"><path d=\\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\\"/><path d=\\"M3 3v5h5\\"/></svg>'}})]})}catch(_e){return null}}if(typeof document!=="undefined"&&!window.__a2kSliderBound){window.__a2kSliderBound=!0;document.addEventListener("input",function(a2kE){try{const a2kT=a2kE.target;if(a2kT&&a2kT.classList&&a2kT.classList.contains("kiro-model-panel-slider"))a2kSyncSlider(a2kT)}catch(_e){}},!0);document.addEventListener("change",function(a2kE){try{const a2kT=a2kE.target;if(a2kT&&a2kT.classList&&a2kT.classList.contains("kiro-model-panel-slider"))a2kSyncSlider(a2kT)}catch(_e){}},!0);document.addEventListener("pointerdown",function(a2kE){try{const a2kT=a2kE.target;if(a2kT&&a2kT.closest){const a2kSec=a2kT.closest(".kiro-model-panel-section");if(a2kSec){const a2kS=a2kSec.querySelector(".kiro-model-panel-slider");if(a2kS)a2kSyncSlider(a2kS)}}}catch(_e){}},!0);try{const a2kObs=new MutationObserver(function(a2kMList){for(let a2kM=0;a2kM<a2kMList.length;a2kM++){const a2kRec=a2kMList[a2kM];if(a2kRec.type==="childList"){const a2kSliders=document.querySelectorAll(".kiro-model-panel-slider");for(let a2kK=0;a2kK<a2kSliders.length;a2kK++)a2kSyncSlider(a2kSliders[a2kK]);break}else if(a2kRec.target&&a2kRec.target.classList&&a2kRec.target.classList.contains("kiro-model-panel-slider")){a2kSyncSlider(a2kRec.target)}}});a2kObs.observe(document.body||document.documentElement,{childList:!0,subtree:!0,attributes:!0,attributeFilter:["value","aria-valuetext","aria-valuenow"]})}catch(_e){}}`;
+const ROW_FIX_TEMPLATE = `function a2kRowFix(a2kP){try{const a2kItem=a2kP&&a2kP.item,a2kOpt=a2kItem&&a2kItem.option,a2kD=a2kOpt&&a2kOpt.description;if(typeof a2kD!=="string"||!a2kD.startsWith("__A2K_"))return a2kP;const a2kEsc=a2kS=>String(a2kS==null?"":a2kS).split("&").join("&amp;").split("<").join("&lt;").split(">").join("&gt;").split('"').join("&quot;");const a2kParts=a2kD.split("|");if(a2kParts[0]==="__A2K_GRP__"){let a2kLogo="";try{if(a2kParts[5])a2kLogo='<span class="a2k-logo">'+atob(a2kParts[5])+"</span>"}catch(a2kE){}if(!a2kLogo)a2kLogo=a2kParts[4]==="openai"?'<span class="a2k-logo">${SVG_OPENAI}</span>':'<span class="a2k-logo">'+a2kEsc(a2kParts[3]||"P")+"</span>";return{...a2kP,isSelected:!1,isActive:!1,itemProps:{"aria-disabled":"true","data-a2k-grp":"1",onClick:a2kEv=>{a2kEv&&a2kEv.preventDefault&&a2kEv.preventDefault();a2kEv&&a2kEv.stopPropagation&&a2kEv.stopPropagation()}},item:{...a2kItem,option:{...a2kOpt,description:b.jsx("span",{className:"a2k-card-head",dangerouslySetInnerHTML:{__html:'<span class="a2k-chev">▼</span>'+a2kLogo+'<span class="a2k-title">'+a2kEsc(a2kParts[1])+'</span>'}})}}}}if(a2kParts[0]==="__A2K_MDL__"){const a2kCaps=(a2kParts[1]==="1"?'<span class="a2k-cap a2k-cap-reason" title="推理"><span class="a2k-cap-ico">${SVG_BRAIN}</span></span>':"")+(a2kParts[2]==="1"?'<span class="a2k-cap a2k-cap-vision" title="图片"><span class="a2k-cap-ico">${SVG_IMAGE}</span></span>':"");return{...a2kP,itemProps:{...(a2kP.itemProps||{}),"data-a2k-mdl":"1",...(a2kParts[5]==="1"?{"data-a2k-last":"1"}:{})},item:{...a2kItem,option:{...a2kOpt,description:a2kCaps?b.jsx("span",{className:"a2k-caps-box",dangerouslySetInnerHTML:{__html:a2kCaps}}):void 0}}}}return a2kP}catch(a2kErr){return a2kP}}function a2kReorder(a2kItems,a2kCurId){if(!a2kItems||!a2kItems.length||!a2kCurId)return a2kItems;try{const a2kGroups=[];let a2kCurGrp=null,a2kTargetIdx=-1;for(let a2kIdx=0;a2kIdx<a2kItems.length;a2kIdx++){const a2kIt=a2kItems[a2kIdx],a2kD=a2kIt&&a2kIt.option&&a2kIt.option.description;const a2kIsG=typeof a2kD==="string"&&a2kD.startsWith("__A2K_GRP__|");if(a2kIsG||!a2kCurGrp){a2kCurGrp={header:a2kIsG?a2kIt:null,items:a2kIsG?[]:[a2kIt]};a2kGroups.push(a2kCurGrp)}else{a2kCurGrp.items.push(a2kIt)}if(a2kIt&&a2kIt.option&&a2kIt.option.value===a2kCurId){a2kTargetIdx=a2kGroups.length-1}}if(a2kTargetIdx>0){const a2kTarget=a2kGroups.splice(a2kTargetIdx,1)[0];a2kGroups.unshift(a2kTarget)}const a2kRes=[];for(let a2kG=0;a2kG<a2kGroups.length;a2kG++){const a2kGroup=a2kGroups[a2kG];if(a2kGroup.header)a2kRes.push(a2kGroup.header);for(let a2kM=0;a2kM<a2kGroup.items.length;a2kM++){a2kRes.push(a2kGroup.items[a2kM])}}return a2kRes}catch(_e){return a2kItems}}function a2kRenderCodexHeader(a2kCurId,a2kEffort,a2kDefEffort,a2kItems,a2kIsExp,a2kSetExp){try{let a2kModelName="Auto";if(a2kCurId&&a2kItems){for(let a2kIdx=0;a2kIdx<a2kItems.length;a2kIdx++){const a2kOpt=a2kItems[a2kIdx]&&a2kItems[a2kIdx].option;if(a2kOpt&&a2kOpt.value===a2kCurId){a2kModelName=a2kOpt.name||a2kCurId;break}}if(a2kModelName==="Auto"&&a2kCurId){a2kModelName=a2kCurId}}const a2kEffortLabel=a2kEffort||a2kDefEffort;return b.jsx("div",{className:"a2k-codex-header",children:b.jsxs("button",{type:"button",className:"a2k-codex-capsule","aria-expanded":a2kIsExp,onClick:a2kEv=>{a2kEv&&a2kEv.preventDefault&&a2kEv.preventDefault();a2kEv&&a2kEv.stopPropagation&&a2kEv.stopPropagation();a2kSetExp(!a2kIsExp)},title:a2kIsExp?"收起模型列表":"展开模型列表",children:[b.jsx("span",{className:"a2k-codex-capsule-model",children:a2kModelName}),a2kEffortLabel?b.jsx("span",{className:"a2k-codex-capsule-effort",children:a2kEffortLabel}):null,b.jsx("span",{className:"a2k-codex-capsule-arrow","aria-hidden":"true",children:a2kIsExp?"▾":"▸"})]})})}catch(_e){return null}}`;
 /** writeModel 守卫：分组标题的 modelId 前缀（与 src/modelStore.ts 的 GROUP_HEADER_PREFIX 一致；不 import，本模块只依赖 fs/path/vscode/log）。 */
 const ROW_GUARD_PREFIX = "a2k-group:";
 
@@ -2007,7 +2003,6 @@ type ModelPanelHit = {
   defEffort: string;
   visOpt: string;
   query: string;
-  action: string;
   reactId: string;
 };
 
@@ -2036,8 +2031,7 @@ function findModelPanel(content: string): ModelPanelHit | null {
   const defEffort = extractProp("defaultEffortLevel");
   const visOpt = extractProp("visibleOptions");
   const query = extractProp("query");
-  const action = extractProp("onAction");
-  if (!selId || !effort || !defEffort || !visOpt || !query || !action) return null;
+  if (!selId || !effort || !defEffort || !visOpt || !query || !extractProp("onAction")) return null;
 
   const reactM = /(?<![\w$.])([A-Za-z0-9_$]+)\.useId\(\)/g.exec(body);
   const reactId = reactM ? reactM[1] : "C";
@@ -2049,7 +2043,7 @@ function findModelPanel(content: string): ModelPanelHit | null {
   const classPos = targetIdx + 'className:"kiro-model-panel-body"'.length;
   const childrenPos = targetIdx + targetStr.length;
 
-  return { fn, bodyStart, classPos, childrenPos, selId, effort, defEffort, visOpt, query, action, reactId };
+  return { fn, bodyStart, classPos, childrenPos, selId, effort, defEffort, visOpt, query, reactId };
 }
 
 /** 在出厂内容上打 v2 三处；三处全中且无撞名才写，否则 null。 */
@@ -2065,9 +2059,9 @@ function applyModelPanelRow(content: string): string | null {
   const pHit = findModelPanel(content);
   if (pHit) {
     spans.push(
-      { at: pHit.bodyStart, text: `${ROW_START}const [a2kExp,a2kSetExp]=${pHit.reactId}.useState(!1);${pHit.visOpt}=a2kReorder(${pHit.visOpt},${pHit.selId});const a2kIsExp=a2kExp||(typeof ${pHit.query}==="string"&&${pHit.query}.trim().length>0);${ROW_END}` },
+      { at: pHit.bodyStart, text: `${ROW_START}const [a2kExp,a2kSetExp]=${pHit.reactId}.useState(null);${pHit.visOpt}=a2kReorder(${pHit.visOpt},${pHit.selId});const a2kIsExp=a2kExp??(typeof ${pHit.query}==="string"&&${pHit.query}.trim().length>0);${ROW_END}` },
       { at: pHit.classPos, text: `${ROW_START}+(a2kIsExp?" a2k-expanded":" a2k-collapsed")${ROW_END}` },
-      { at: pHit.childrenPos, text: `${ROW_START}a2kRenderCodexHeader(${pHit.selId},${pHit.effort},${pHit.defEffort},${pHit.visOpt},a2kIsExp,a2kSetExp,typeof ${pHit.action}==="function"?a2kL=>${pHit.action}({type:"setEffort",level:a2kL}):void 0),${ROW_END}` }
+      { at: pHit.childrenPos, text: `${ROW_START}a2kRenderCodexHeader(${pHit.selId},${pHit.effort},${pHit.defEffort},${pHit.visOpt},a2kIsExp,a2kSetExp),${ROW_END}` }
     );
   }
   spans.sort((x, y) => y.at - x.at);
