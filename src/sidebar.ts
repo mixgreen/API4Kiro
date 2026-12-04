@@ -6759,7 +6759,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     const active = lastProviders.filter((p) => p.enabled && p.usable);
     addModal.source.textContent = active.filter((p) => p.oauthVendor === 'codex').map((p) => {
       const src = codexSources[p.id];
-      return p.name + '：' + (src === 'online' ? '账号在线目录' : src === 'builtin' ? '在线拉取失败，显示内置目录（不代表账号可用）' : '等待模型目录');
+      return p.name + '：' + (src === 'online' ? '内置目录 + 在线补充，能否调用以测活为准' : src === 'builtin' ? '在线拉取失败，显示内置目录（不代表账号可用）' : '等待模型目录');
     }).join(' · ');
     let poolTotal = 0, poolShown = 0, total = 0;
     for (const p of active) {

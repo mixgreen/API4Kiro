@@ -112,20 +112,43 @@ test("Kiro 模型列表只广播勾选的 Codex 6.2 模型，并保留其渠道�
   assert.equal(h.providers.apiFormatOf(providerForModel(ASTRA)), "responses");
 });
 
-test("成功的空目录不会补入无授权状态的静态条目；请求失败可见地回退", async (t) => {
+test("在线只返回 Luna、返回空目录或请求失败，都保留内置与已保存模型", async (t) => {
   const p = { id: "codex-empty", oauthVendor: "codex", protocol: "openai", auth: "oauth",
-    openaiApi: "responses", enabled: true, baseUrl: getVendor("codex").baseUrl };
-  const h = await boot().init();
+    openaiApi: "responses", enabled: true, baseUrl: getVendor("codex").baseUrl,
+    enabledModels: [SOL, LEGACY, "previously-selected"] };
+  const h = await boot({ settings: { providers: [p] } }).init();
   h.tokenStore.setToken(p.id, { accessToken: "synthetic-token", plan: "plus", expiresAt: Date.now() + 60000, updatedAt: Date.now() });
   t.after(() => h.tokenStore.flushTokens());
-  let mock = codexResponse(t);
-  assert.deepEqual(await fetchProviderModels(p, true), []);
-  assert.deepEqual(await fetchProviderModels(p, false), []);
-  assert.equal(mock.mock.callCount(), 1, "空目录也应缓存");
+  const assertBaseline = (models) => {
+    const ids = models.map((m) => m.id);
+    for (const id of [SOL, ASTRA, LEGACY, "gpt-5.6-luna", "previously-selected"]) assert.ok(ids.includes(id), id);
+    assert.equal(new Set(ids).size, ids.length);
+  };
+  const partial = codexResponse(t, { models: [{ slug: "gpt-5.6-luna", visibility: "list", context_window: 240000 }] });
+  const merged = await fetchProviderModels(p, true);
+  assertBaseline(merged);
+  assert.equal(merged.find((m) => m.id === "gpt-5.6-luna")?.contextWindow, 240000, "在线元数据仍生效");
+  assert.equal(merged.find((m) => m.id === SOL)?.name, "GPT-6.2 Sol");
   assert.equal(codexModelListSource(p.id), "online");
-  mock.mock.restore();
+  const sent = [];
+  const sidebar = Object.assign(Object.create(SidebarProvider.prototype), {
+    refreshSeq: 0,
+    view: { webview: { postMessage: (msg) => sent.push(msg) } },
+  });
+  await sidebar.refresh(false);
+  const rows = sent.find((m) => m.type === "models").modelsByProvider[p.id];
+  assert.deepEqual(rows.filter((m) => m.enabled).map((m) => m.id).sort(), [...p.enabledModels].sort());
+  assert.ok(rows.some((m) => m.id === "gpt-5.6-luna" && !m.enabled), "在线返回不会偷偷勾选");
+  partial.mock.restore();
+
+  const empty = codexResponse(t);
+  assertBaseline(await fetchProviderModels(p, true));
+  assertBaseline(await fetchProviderModels(p, false));
+  assert.equal(empty.mock.callCount(), 1);
+  assert.equal(codexModelListSource(p.id), "online");
+  empty.mock.restore();
   codexResponse(t, { status: 503 });
-  assert.ok((await fetchProviderModels(p, true)).some((m) => m.id === ASTRA));
+  assertBaseline(await fetchProviderModels(p, true));
   assert.equal(codexModelListSource(p.id), "builtin");
 });
 

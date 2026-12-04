@@ -39,7 +39,7 @@ function vendorModelFor(p: ProviderConfig | undefined, modelId: string): VendorM
   }
   // 厂商自己有权威在线清单（Kiro 官方 ListAvailableModels）时，内置目录只是拉不到清单的兜底，
   // 在线条目已到手就以它为准，否则兜底里写的 image:true 会盖掉官方说的「仅 TEXT」。
-  if (spec.listModels && upstreamModelFor(p, modelId)) {
+  if (spec.listModels && spec.id !== "codex" && upstreamModelFor(p, modelId)) {
     return undefined;
   }
   const id = String(modelId || "").toLowerCase();
@@ -367,6 +367,39 @@ function vendorCatalog(p: ProviderConfig): RelayModel[] {
   });
 }
 
+/** Codex 的在线结果可能只是当前客户端返回的子集。它可追加模型、覆盖已知元数据，不删目录或用户选择。 */
+export function mergeCodexCatalog<T extends { id: string; name: string }>(base: T[], live: T[]): T[] {
+  const byId = new Map(base.map((m) => [m.id.toLowerCase(), m]));
+  for (const entry of live) {
+    const key = entry.id.toLowerCase();
+    const old = byId.get(key);
+    if (!old) {
+      byId.set(key, entry);
+      continue;
+    }
+    byId.set(key, {
+      ...old,
+      ...Object.fromEntries(Object.entries(entry).filter(([, value]) => value !== undefined)),
+      id: old.id,
+      name: entry.name === entry.id ? old.name : entry.name,
+    });
+  }
+  return [...byId.values()];
+}
+
+function codexBaseline(p: ProviderConfig): RelayModel[] {
+  const base = vendorCatalog(p);
+  const seen = new Set(base.map((m) => m.id.toLowerCase()));
+  for (const id of p.enabledModels || []) {
+    const key = id.toLowerCase();
+    if (!id.trim() || seen.has(key)) continue;
+    seen.add(key);
+    // 已保存的自选模型不等于账号有权限；仅保留原选择，不添加或修改设置。
+    base.push({ id, name: id, providerId: p.id, protocol: p.protocol });
+  }
+  return base;
+}
+
 /** 单个渠道在合并列表里的等待预算；超时就先用替身清单，拉取本身不取消（结果照常进缓存）。 */
 const FETCH_BUDGET_MS = 3000;
 
@@ -434,7 +467,7 @@ export async function fetchProviderModels(p: ProviderConfig, force = false): Pro
         const tok = await ensureAccessToken(p);
         const live = await spec.listModels(tok);
         if (live.length || spec.id === "codex") {
-          const models: RelayModel[] = live.map((m) => ({
+          const discovered: RelayModel[] = live.map((m) => ({
             id: m.id,
             name: m.name || m.id,
             providerId: p.id,
@@ -450,6 +483,7 @@ export async function fetchProviderModels(p: ProviderConfig, force = false): Pro
             upstreamReasoning: m.reasoning,
             requestFieldsSchema: m.requestFieldsSchema,
           }));
+          const models = spec.id === "codex" ? mergeCodexCatalog(codexBaseline(p), discovered) : discovered;
           caches.set(p.id, { models, time: Date.now(), codexSource: spec.id === "codex" ? "online" : undefined });
           debug(`provider ${p.id} live vendor models`, { count: models.length });
           return models;
@@ -458,7 +492,7 @@ export async function fetchProviderModels(p: ProviderConfig, force = false): Pro
         debug(`provider ${p.id} vendor listModels failed, using builtin catalog:`, (e as Error).message);
       }
     }
-    const base = vendorCatalog(p);
+    const base = spec?.id === "codex" ? codexBaseline(p) : vendorCatalog(p);
     if (spec?.tryModelsEndpoint && url) {
       try {
         await ensureAccessToken(p);

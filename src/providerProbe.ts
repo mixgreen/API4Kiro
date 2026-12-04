@@ -27,7 +27,7 @@ import { getVendor } from "./oauth/vendors";
 import { ensureAccessToken, vendorModelsFor } from "./oauth";
 import { getToken } from "./oauth/tokenStore";
 import { GeminiRequest, antigravityEnvelope, geminiFamilyOf } from "./geminiTranslate";
-import { modelEntryId } from "./modelStore";
+import { mergeCodexCatalog, modelEntryId } from "./modelStore";
 
 export interface ProviderDraft {
   name?: string;
@@ -235,7 +235,8 @@ export async function probeModels(d: ProviderDraft): Promise<ModelProbeResult> {
       try {
         const r = await vendorLiveModels(p);
         if (r && (r.models.length || spec.id === "codex")) {
-          return { ok: true, models: r.models, status: 200, ms: r.ms };
+          const choices = spec.id === "codex" ? mergeCodexCatalog(models, r.models) : r.models;
+          return { ok: true, models: choices, status: 200, ms: r.ms };
         }
       } catch (e) {
         const status = statusFromError(e);

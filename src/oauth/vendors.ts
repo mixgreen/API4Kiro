@@ -316,7 +316,7 @@ const CODEX_USER_AGENT = "codex-tui/0.146.0 (Mac OS 26.5.0; arm64) iTerm.app/3.6
 const CODEX_ORIGINATOR = "codex-tui";
 const CODEX_MODELS_PATH = "/models?client_version=0.146.0";
 
-/** Codex 已登录账号的 picker 目录：仅返回服务端列为可见的条目，不从静态表补齐成功的结果。 */
+/** Codex 在线目录：只解析服务端可见条目，调用方将其作为补充，不以它推断全部账号权限。 */
 export function parseCodexAccountModels(json: unknown): VendorLiveModel[] {
   if (!json || typeof json !== "object" || !Array.isArray((json as Record<string, unknown>).models)) {
     throw new Error("Codex 模型目录响应格式无效");
