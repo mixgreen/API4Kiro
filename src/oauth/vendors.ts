@@ -334,7 +334,7 @@ function codexTokenFrom(json: Record<string, unknown>, prev?: OAuthToken): OAuth
 const codex: VendorSpec = {
   id: "codex",
   name: "Codex (OpenAI)",
-  blurb: "ChatGPT Plus / Pro / Team 订阅（浏览器授权登录）· GPT-5 系",
+  blurb: "ChatGPT Plus / Pro / Team 订阅（浏览器授权登录）· GPT-5 / GPT-6 系",
   flow: "pkce",
   callbackPort: CODEX_CALLBACK_PORT,
   baseUrl: CODEX_URLS.api,
@@ -344,6 +344,8 @@ const codex: VendorSpec = {
   models: [
     // 窗口按 Codex 客户端元数据（codex_client_models.json 的 context_window）写死，不用 models.dev：
     // 目录登记的是平台 API 口径（1050000），订阅通道实际小得多，照抄会让 Kiro 的上下文条偏乐观。
+    { id: "gpt-6.2-astra", name: "GPT-6.2 Astra", reasoning: true, image: true, contextWindow: 272000 },
+    { id: "gpt-6.2-sol", name: "GPT-6.2 Sol", reasoning: true, image: true, contextWindow: 500000 },
     { id: "gpt-5.5", name: "GPT-5.5", reasoning: true, image: true, contextWindow: 272000 },
     { id: "gpt-5.4", name: "GPT-5.4", reasoning: true, image: true, contextWindow: 400000 },
     { id: "gpt-5.4-mini", name: "GPT-5.4 mini", reasoning: true, image: true, contextWindow: 400000 },
@@ -362,7 +364,7 @@ const codex: VendorSpec = {
       return only(["gpt-5.5", "gpt-5.4-mini", "gpt-5.6-terra", "gpt-5.6-luna"]);
     }
     if (plan === "team" || plan === "business" || plan === "enterprise" || plan === "edu") {
-      return only(["gpt-5.5", "gpt-5.4", "gpt-5.4-mini", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-6-astra"]);
+      return only(["gpt-6.2-astra", "gpt-6.2-sol", "gpt-5.5", "gpt-5.4", "gpt-5.4-mini", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-6-astra"]);
     }
     return codex.models;
   },

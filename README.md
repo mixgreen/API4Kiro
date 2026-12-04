@@ -73,6 +73,8 @@ kiro --install-extension api2kiro-dual-<version>.vsix --force
 | **自定义端点** | 任意 Anthropic Messages / OpenAI Chat Completions / OpenAI Responses / Gemini generateContent 兼容服务 | 同上 |
 | **从 CC Switch 导入** | 只读解析 `~/.cc-switch/cc-switch.db`，把 [CC Switch](https://github.com/farion1231/cc-switch) 里配好的供应商一键转成渠道 | 同上 |
 
+**Codex（4.13.71）**：内置目录加入 GPT-6.2 Astra 和 GPT-6.2 Sol，并保留原有 GPT-6 Astra。升级后在「模型」页刷新 Codex 渠道，再勾选所需模型。目录条目不代表账号已获授权，实际调用仍以 OpenAI 对该账号及工作区开放的模型为准；可先在面板里测活。
+
 每个渠道可单独设置：协议与子模式（`anthropic` 的 kiro 深度兼容 / official 直通；`openai` 的 chat / responses）、精确前缀 `exactBase`、模型 ID 映射 `modelMapping`、能力覆盖 `modelOverrides`（图片 / 推理）、白名单 `enabledModels`、兜底模型、Logo。面板里还能对草稿渠道**测延迟 / 拉取模型 / 测活**（并发 3，可达但报错的用黄色标出）。
 
 少数渠道还要求客户端自带特定请求头，本扩展自动补上、无需手配 —— **OpenCode Go**（`opencode.ai/zen/go`）要求 `x-opencode-session`，否则一律 400 `Request is missing x-opencode-session and cannot be routed efficiently`，于是填对 Key 也连不上（**4.13.62** 修）。会话 id 由「安装级随机前缀 + Kiro 的会话 id」拼成：同一会话每轮一致（上游靠它做路由亲和与提示缓存），不同会话 / 不同安装互不相同；同时在发往该通道的请求上补一个自报家门的 `User-Agent`（Node 的 `http` 默认不发 UA，之前在上游眼里是匿名客户端）。同域另一条通道 Zen 本体（`opencode.ai/zen/v1`）不需要这个头，不会被顺带发过去。命中判断认端点（预设 `md:opencode-go`，或 host 为 `opencode.ai` 且路径为 `/zen/go`），所以预设地址被改到自建中转时同样生效；纯手填的**其它域名**中转不在命中范围内。
