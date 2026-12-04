@@ -51,7 +51,7 @@ import {
 } from "./providers";
 import { clearCooldown, credentialRuntimes, forgetCredential, poolStatus, reasonText } from "./credentialPool";
 import { maskKey, error, info, warn } from "./log";
-import { RelayModel, capabilitySource, contextWindowRows, fetchAllModels, fetchProviderModels, resolveModelImage, resolveModelReasoning, seedProviderModels } from "./modelStore";
+import { RelayModel, capabilitySource, codexModelListSource, contextWindowRows, fetchAllModels, fetchProviderModels, resolveModelImage, resolveModelReasoning, seedProviderModels } from "./modelStore";
 import { catalogSize, onCatalogChanged, refreshCatalog } from "./modelCatalog";
 import {
   RangePreset,
@@ -1203,9 +1203,15 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
         this.post({ type: "probeResult", kind: "models", reqId, ...r });
         // 给已连接 provider 刷出来的清单直接灌进模型缓存并重算候选池：不用等缓存过期，
         // 「添加模型」里马上就搜得到新模型；路由表（同名模型归属）也同步更新。
-        if (d.providerId && r.ok && r.models && r.models.length) {
+        if (d.providerId && r.ok && r.models) {
           const p = getProviders().find((x) => x.id === d.providerId);
           if (p) {
+            if (p.oauthVendor === "codex") {
+              // 走正式入口保留在线/内置来源与完整的模型元数据，不让探测摘要覆盖缓存。
+              void this.refresh(true);
+              break;
+            }
+            if (!r.models.length) break;
             seedProviderModels(p, r.models);
             void fetchAllModels(false).catch(() => undefined);
             void this.refresh(false);
@@ -2217,7 +2223,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
       const modelsByProvider: Record<string, ModelRow[]> = {};
       for (const p of providers) {
         const got = results.get(p.id);
-        if (got && got.length) {
+        if (got && (got.length || codexModelListSource(p.id) === "online")) {
           const rows = rowsOf(p, got);
           counts[p.id] = { total: rows.length, enabled: rows.filter((r) => r.enabled).length };
           modelsByProvider[p.id] = rows;
@@ -2240,7 +2246,9 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
       enabledRows.forEach((e, i) => {
         e.row.kiroId = ids[i];
       });
-      this.post({ type: "models", counts, modelsByProvider });
+      this.post({ type: "models", counts, modelsByProvider, codexSources: Object.fromEntries(
+        providers.filter((p) => p.oauthVendor === "codex" && results.has(p.id)).map((p) => [p.id, codexModelListSource(p.id)])
+      ) });
       this.postCtxWindows();
     };
 
@@ -3725,6 +3733,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     <button class="btn btn-connect wide" id="showAddModel" title="添加模型到 Kiro 列表">
       <span class="ico">${ICONS.chip}</span><span class="lbl">添加模型</span>
     </button>
+    <p class="muted">下方只显示已加入的模型；查看渠道的其它模型，请点「添加模型」。</p>
     <!-- 已进入 Kiro 列表的模型，按渠道分组（可折叠），每行可删 -->
     <div class="card" id="selectedCard">
       <div class="cardhead" style="margin-bottom:4px;">
@@ -4132,6 +4141,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   let modelCounts = {};
   let modelsByProvider = {};
+  let codexSources = {};
   // 每行「上下文」下拉的数据（扩展 ctxWindows 消息）：键 = Kiro 里的模型 id（小写）；值 = { candidates, effective, resolved, source, known, ... }
   let ctxRows = {};
   let agentModal = null;
@@ -6715,11 +6725,11 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     modal.classList.add('addmodel');
     const box = document.createElement('div');
     box.innerHTML = '<div class="search"><input class="sq" type="text" placeholder="搜索模型…" spellcheck="false" autocomplete="off"><button class="sclear hidden" title="清空">✕</button></div>'
-      + '<div class="muted msum2" style="margin:-2px 0 6px;"></div><div class="mlist"></div>'
-      + '<div class="mfootbtns"><button class="btn btn-primary mDone">完成</button></div>';
+      + '<div class="muted msum2" style="margin:-2px 0 6px;"></div><div class="muted msrc"></div><div class="mlist"></div>'
+      + '<div class="mfootbtns"><button class="btn btn-ghost mRefresh">重新拉取</button><button class="btn btn-primary mDone">完成</button></div>';
     modal.appendChild(box);
     const q = box.querySelector('.sq'), clr = box.querySelector('.sclear');
-    addModal = { list: box.querySelector('.mlist'), q, clr, sum: box.querySelector('.msum2') };
+    addModal = { list: box.querySelector('.mlist'), q, clr, sum: box.querySelector('.msum2'), source: box.querySelector('.msrc') };
     let isAddModelComposing = false;
     const applyAddModelSearch = () => {
       for (const k of Object.keys(poolOpen)) delete poolOpen[k];
@@ -6734,6 +6744,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     clr.addEventListener('click', () => { q.value = ''; renderAddModelModal(); q.focus(); });
     q.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); if (q.value) { q.value = ''; renderAddModelModal(); } else closeModal(); } });
     box.querySelector('.mDone').addEventListener('click', closeModal);
+    box.querySelector('.mRefresh').addEventListener('click', () => vscode.postMessage({ type: 'refresh' }));
     renderAddModelModal();
     // 顺手让扩展把过期（>60s）的模型清单重拉一遍：拉到就推 models 消息，弹窗开着会就地刷新候选池
     vscode.postMessage({ type: 'refreshSoft' });
@@ -6746,6 +6757,10 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     show(clr, q.length > 0);
     list.innerHTML = '';
     const active = lastProviders.filter((p) => p.enabled && p.usable);
+    addModal.source.textContent = active.filter((p) => p.oauthVendor === 'codex').map((p) => {
+      const src = codexSources[p.id];
+      return p.name + '：' + (src === 'online' ? '账号在线目录' : src === 'builtin' ? '在线拉取失败，显示内置目录（不代表账号可用）' : '等待模型目录');
+    }).join(' · ');
     let poolTotal = 0, poolShown = 0, total = 0;
     for (const p of active) {
       const models = modelsByProvider[p.id] || [];
@@ -6781,7 +6796,10 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     if (!active.length) {
       const e = document.createElement('div'); e.className = 'empty small'; e.textContent = '还没有可用的 provider，先去「提供商」页连接一个。'; list.appendChild(e);
     } else if (!total) {
-      const e = document.createElement('div'); e.className = 'empty small'; e.textContent = '未获取到模型（上游 /models 为空或拉取失败）。'; list.appendChild(e);
+      const e = document.createElement('div'); e.className = 'empty small';
+      e.textContent = active.every((p) => codexSources[p.id] === 'online')
+        ? '当前账号的在线目录没有返回可选模型。'
+        : '未获取到模型（上游 /models 为空或拉取失败）。'; list.appendChild(e);
     } else if (!poolTotal) {
       const e = document.createElement('div'); e.className = 'empty small'; e.textContent = '各渠道的模型都已加入。'; list.appendChild(e);
     } else if (!poolShown) {
@@ -8567,6 +8585,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     } else if (m.type === 'models') {
       modelCounts = m.counts || {};
       modelsByProvider = m.modelsByProvider || {};
+      codexSources = m.codexSources || {};
       renderProviders(lastProviders); // 用新计数就地重渲染已连接列表
       renderModels();
       renderAddModelModal(); // 弹窗开着就同步刷新候选池

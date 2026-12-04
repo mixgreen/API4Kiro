@@ -216,10 +216,15 @@ export const BUDGET_EFFORT_LEVELS = ["low", "medium", "high", "xhigh", "max"] as
 interface ProviderCache {
   models: RelayModel[];
   time: number;
+  codexSource?: "online" | "builtin";
 }
 
 const caches = new Map<string, ProviderCache>();
 const MODEL_TTL_MS = 60000;
+
+export function codexModelListSource(providerId: string): ProviderCache["codexSource"] {
+  return caches.get(providerId)?.codexSource;
+}
 
 /** 合并后的全量缓存（含 providerId），供无 fetch 的同步查询。 */
 let mergedCache: RelayModel[] = [];
@@ -398,9 +403,9 @@ function withBudget<T>(task: Promise<T>, ms: number, fallback: () => T): Promise
  * （名字就是 id，上下文窗口查能力目录）；再否则 models.dev 登记的清单。
  */
 function stubModels(p: ProviderConfig): RelayModel[] {
-  const cached = caches.get(p.id)?.models;
-  if (cached && cached.length) {
-    return cached;
+  const cached = caches.get(p.id);
+  if (cached && (cached.models.length || cached.codexSource === "online")) {
+    return cached.models;
   }
   const picked = (p.enabledModels || []).filter((id) => typeof id === "string" && id.trim());
   if (picked.length) {
@@ -416,7 +421,7 @@ function stubModels(p: ProviderConfig): RelayModel[] {
 export async function fetchProviderModels(p: ProviderConfig, force = false): Promise<RelayModel[]> {
   const cache = caches.get(p.id);
   const now = Date.now();
-  if (!force && cache && cache.models.length > 0 && now - cache.time < MODEL_TTL_MS) {
+  if (!force && cache && (cache.models.length > 0 || cache.codexSource === "online") && now - cache.time < MODEL_TTL_MS) {
     return cache.models;
   }
   const url = resolveApiUrl(p, "/models");
@@ -428,7 +433,7 @@ export async function fetchProviderModels(p: ProviderConfig, force = false): Pro
       try {
         const tok = await ensureAccessToken(p);
         const live = await spec.listModels(tok);
-        if (live.length) {
+        if (live.length || spec.id === "codex") {
           const models: RelayModel[] = live.map((m) => ({
             id: m.id,
             name: m.name || m.id,
@@ -445,7 +450,7 @@ export async function fetchProviderModels(p: ProviderConfig, force = false): Pro
             upstreamReasoning: m.reasoning,
             requestFieldsSchema: m.requestFieldsSchema,
           }));
-          caches.set(p.id, { models, time: Date.now() });
+          caches.set(p.id, { models, time: Date.now(), codexSource: spec.id === "codex" ? "online" : undefined });
           debug(`provider ${p.id} live vendor models`, { count: models.length });
           return models;
         }
@@ -468,7 +473,7 @@ export async function fetchProviderModels(p: ProviderConfig, force = false): Pro
         debug(`provider ${p.id} /models (oauth) skipped:`, (e as Error).message);
       }
     }
-    caches.set(p.id, { models: base, time: Date.now() });
+    caches.set(p.id, { models: base, time: Date.now(), codexSource: spec?.id === "codex" ? "builtin" : undefined });
     return base;
   }
   if (!p.apiKey || !url) {

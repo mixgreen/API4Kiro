@@ -234,7 +234,7 @@ export async function probeModels(d: ProviderDraft): Promise<ModelProbeResult> {
     if (spec.listModels) {
       try {
         const r = await vendorLiveModels(p);
-        if (r && r.models.length) {
+        if (r && (r.models.length || spec.id === "codex")) {
           return { ok: true, models: r.models, status: 200, ms: r.ms };
         }
       } catch (e) {

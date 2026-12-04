@@ -19,6 +19,7 @@ import * as fs from "fs";
 import * as path from "path";
 import * as crypto from "crypto";
 import type { ApiFormat, AnthropicMode } from "../providers";
+import { requestUpstream, readBody } from "../upstream";
 import type { OAuthToken } from "./tokenStore";
 import {
   CancelSignal,
@@ -313,6 +314,47 @@ const CODEX_CALLBACK_PORT = 1455;
 const CODEX_CALLBACK_PATH = "/auth/callback";
 const CODEX_USER_AGENT = "codex-tui/0.146.0 (Mac OS 26.5.0; arm64) iTerm.app/3.6.10 (codex-tui; 0.146.0)";
 const CODEX_ORIGINATOR = "codex-tui";
+const CODEX_MODELS_PATH = "/models?client_version=0.146.0";
+
+/** Codex 已登录账号的 picker 目录：仅返回服务端列为可见的条目，不从静态表补齐成功的结果。 */
+export function parseCodexAccountModels(json: unknown): VendorLiveModel[] {
+  if (!json || typeof json !== "object" || !Array.isArray((json as Record<string, unknown>).models)) {
+    throw new Error("Codex 模型目录响应格式无效");
+  }
+  const models = (json as { models: unknown[] }).models;
+  const result: VendorLiveModel[] = [];
+  const seen = new Set<string>();
+  let recognized = 0;
+  for (const row of models) {
+    if (!row || typeof row !== "object") continue;
+    const m = row as Record<string, unknown>;
+    const id = str(m, "slug")?.trim();
+    if (!id) continue;
+    recognized++;
+    if ((m.visibility !== undefined && m.visibility !== "list") || seen.has(id.toLowerCase())) continue;
+    seen.add(id.toLowerCase());
+    const modalities = Array.isArray(m.input_modalities) ? m.input_modalities : undefined;
+    const levels = Array.isArray(m.supported_reasoning_levels)
+      ? [...new Set(m.supported_reasoning_levels.flatMap((v: unknown) => {
+          const effort = typeof v === "string" ? v
+            : v && typeof v === "object" ? str(v as Record<string, unknown>, "effort") : undefined;
+          return effort && /^[a-z][a-z0-9_-]{0,24}$/.test(effort) ? [effort] : [];
+        }))]
+      : undefined;
+    const cw = m.context_window;
+    result.push({
+      id,
+      name: str(m, "display_name")?.trim() || id,
+      contextWindow: typeof cw === "number" && Number.isSafeInteger(cw) && cw > 0 ? cw : undefined,
+      image: modalities?.includes("image"),
+      reasoning: levels && levels.length > 0,
+      effortLevels: levels?.length ? levels : undefined,
+      defaultEffortLevel: levels?.includes(String(m.default_reasoning_level)) ? String(m.default_reasoning_level) : undefined,
+    });
+  }
+  if (models.length && !recognized) throw new Error("Codex 模型目录没有可解析的 ID");
+  return result;
+}
 
 function codexTokenFrom(json: Record<string, unknown>, prev?: OAuthToken): OAuthToken {
   const idToken = str(json, "id_token");
@@ -340,7 +382,7 @@ const codex: VendorSpec = {
   baseUrl: CODEX_URLS.api,
   format: "responses",
   signupUrl: "https://chatgpt.com/#pricing",
-  latencyPath: "/models?client_version=0.146.0",
+  latencyPath: CODEX_MODELS_PATH,
   models: [
     // 窗口按 Codex 客户端元数据（codex_client_models.json 的 context_window）写死，不用 models.dev：
     // 目录登记的是平台 API 口径（1050000），订阅通道实际小得多，照抄会让 Kiro 的上下文条偏乐观。
@@ -380,6 +422,17 @@ const codex: VendorSpec = {
       h["Chatgpt-Account-Id"] = tok.accountId;
     }
     return h;
+  },
+  async listModels(tok) {
+    // 复用已有测延迟端点和鉴权，不从用户配置或响应接受其它请求地址。
+    const timeout = 6000;
+    const res = await requestUpstream("GET", CODEX_URLS.api + CODEX_MODELS_PATH, codex.headers(tok, false),
+      undefined, timeout, AbortSignal.timeout(timeout));
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      res.body.destroy();
+      throw new Error(`Codex 模型目录 HTTP ${res.statusCode}`);
+    }
+    return parseCodexAccountModels(JSON.parse(await readBody(res.body)));
   },
   async login(ctx) {
     const pkce = generatePkce();

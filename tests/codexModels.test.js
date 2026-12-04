@@ -1,16 +1,31 @@
 "use strict";
 
 const { createServer, get } = require("node:http");
+const { PassThrough } = require("node:stream");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { boot } = require("./helpers");
-const { getVendor } = require("./.build/oauth/vendors.js");
-const { fetchProviderModels, providerForModel } = require("./.build/modelStore.js");
+const { getVendor, parseCodexAccountModels } = require("./.build/oauth/vendors.js");
+const { codexModelListSource, fetchProviderModels, providerForModel } = require("./.build/modelStore.js");
 const { CpsProxyServer } = require("./.build/cpsServer.js");
+const { SidebarProvider } = require("./.build/sidebar.js");
+const upstream = require("./.build/upstream.js");
 
 const ASTRA = "gpt-6.2-astra";
 const SOL = "gpt-6.2-sol";
 const LEGACY = "gpt-6-astra";
+const NEW = "gpt-future-fixture";
+
+function codexResponse(t, { status = 200, models = [] } = {}) {
+  return t.mock.method(upstream, "requestUpstream", async (method, url, headers) => {
+    assert.equal(method, "GET");
+    assert.match(url, /^https:\/\/chatgpt\.com\/backend-api\/codex\/models\?client_version=/);
+    assert.equal(headers.Authorization, "Bearer synthetic-token");
+    const body = new PassThrough();
+    body.end(JSON.stringify({ models }));
+    return { statusCode: status, body };
+  });
+}
 
 test("Codex 6.2 目录保留原有 GPT-6 Astra，免费套餐不新增条目", () => {
   const vendor = getVendor("codex");
@@ -26,6 +41,13 @@ test("Codex 6.2 目录保留原有 GPT-6 Astra，免费套餐不新增条目", (
 });
 
 test("Kiro 模型列表只广播勾选的 Codex 6.2 模型，并保留其渠道路由", async (t) => {
+  codexResponse(t, { models: [
+    { slug: ASTRA, display_name: "GPT-6.2 Astra", visibility: "list", context_window: 272000, input_modalities: ["text", "image"] },
+    { slug: SOL, visibility: "list" },
+    { slug: LEGACY, visibility: "list" },
+    { slug: NEW, display_name: "New model", visibility: "list" },
+    { slug: "hidden-fixture", visibility: "hide" },
+  ] });
   const provider = {
     id: "codex-fixture",
     name: "Codex fixture",
@@ -44,6 +66,21 @@ test("Kiro 模型列表只广播勾选的 Codex 6.2 模型，并保留其渠道�
   const p = h.providers.getProviders()[0];
   const models = await fetchProviderModels(p, true);
   assert.ok(models.some((m) => m.id === SOL), "未勾选模型仍须可在渠道模型页选中");
+  assert.ok(models.some((m) => m.id === NEW), "新模型无需在静态表登记");
+  assert.ok(!models.some((m) => m.id === "hidden-fixture"));
+
+  const sent = [];
+  const sidebar = Object.assign(Object.create(SidebarProvider.prototype), {
+    refreshSeq: 0,
+    view: { webview: { postMessage: (msg) => sent.push(msg) } },
+  });
+  await sidebar.refresh(false);
+  const posted = sent.find((m) => m.type === "models");
+  const rows = new Map(posted.modelsByProvider[provider.id].map((m) => [m.id, m]));
+  assert.equal(posted.codexSources[provider.id], "online");
+  assert.equal(rows.get(ASTRA)?.enabled, true);
+  assert.equal(rows.get(NEW)?.enabled, false);
+  assert.equal(rows.get(SOL)?.enabled, false);
 
   // 请求真正的 CPS 处理器，用系统分配的临时端口避免抢占 Kiro 的端口。
   const cps = new CpsProxyServer(0);
@@ -73,4 +110,32 @@ test("Kiro 模型列表只广播勾选的 Codex 6.2 模型，并保留其渠道�
   assert.deepEqual(byId.get(ASTRA).supportedInputTypes, ["TEXT", "IMAGE"]);
   assert.equal(providerForModel(ASTRA)?.id, provider.id);
   assert.equal(h.providers.apiFormatOf(providerForModel(ASTRA)), "responses");
+});
+
+test("成功的空目录不会补入无授权状态的静态条目；请求失败可见地回退", async (t) => {
+  const p = { id: "codex-empty", oauthVendor: "codex", protocol: "openai", auth: "oauth",
+    openaiApi: "responses", enabled: true, baseUrl: getVendor("codex").baseUrl };
+  const h = await boot().init();
+  h.tokenStore.setToken(p.id, { accessToken: "synthetic-token", plan: "plus", expiresAt: Date.now() + 60000, updatedAt: Date.now() });
+  t.after(() => h.tokenStore.flushTokens());
+  let mock = codexResponse(t);
+  assert.deepEqual(await fetchProviderModels(p, true), []);
+  assert.deepEqual(await fetchProviderModels(p, false), []);
+  assert.equal(mock.mock.callCount(), 1, "空目录也应缓存");
+  assert.equal(codexModelListSource(p.id), "online");
+  mock.mock.restore();
+  codexResponse(t, { status: 503 });
+  assert.ok((await fetchProviderModels(p, true)).some((m) => m.id === ASTRA));
+  assert.equal(codexModelListSource(p.id), "builtin");
+});
+
+test("Codex 在线目录读取可见 slug、实际窗口和思考档位，不读取 max_context_window", () => {
+  const base = { slug: NEW, visibility: "list", context_window: 312000, max_context_window: 900000,
+    supported_reasoning_levels: [{ effort: "high" }, { effort: "xhigh" }], default_reasoning_level: "high" };
+  const entries = parseCodexAccountModels({ models: [base, base, { slug: "hidden", visibility: "hide" }] });
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].contextWindow, 312000);
+  assert.deepEqual(entries[0].effortLevels, ["high", "xhigh"]);
+  assert.equal(entries[0].defaultEffortLevel, "high");
+  assert.throws(() => parseCodexAccountModels({ models: [{ name: "wrong shape" }] }), /ID/);
 });

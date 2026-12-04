@@ -73,7 +73,7 @@ kiro --install-extension api2kiro-dual-<version>.vsix --force
 | **自定义端点** | 任意 Anthropic Messages / OpenAI Chat Completions / OpenAI Responses / Gemini generateContent 兼容服务 | 同上 |
 | **从 CC Switch 导入** | 只读解析 `~/.cc-switch/cc-switch.db`，把 [CC Switch](https://github.com/farion1231/cc-switch) 里配好的供应商一键转成渠道 | 同上 |
 
-**Codex（4.13.71）**：内置目录加入 GPT-6.2 Astra 和 GPT-6.2 Sol，并保留原有 GPT-6 Astra。升级后在「模型」页刷新 Codex 渠道，再勾选所需模型。目录条目不代表账号已获授权，实际调用仍以 OpenAI 对该账号及工作区开放的模型为准；可先在面板里测活。
+**Codex（4.13.72）**：在「模型 → 添加模型」查看登录账号的在线目录，点「重新拉取」可强制刷新。已加入的模型才会出现在下方「Kiro 模型列表」；不自动改默认模型。在线拉取失败时会注明来源并显示内置备用目录（含 GPT-6.2 Astra 和 GPT-6.2 Sol），备用目录不代表账号有权限；实际调用可在提供商面板测活。
 
 每个渠道可单独设置：协议与子模式（`anthropic` 的 kiro 深度兼容 / official 直通；`openai` 的 chat / responses）、精确前缀 `exactBase`、模型 ID 映射 `modelMapping`、能力覆盖 `modelOverrides`（图片 / 推理）、白名单 `enabledModels`、兜底模型、Logo。面板里还能对草稿渠道**测延迟 / 拉取模型 / 测活**（并发 3，可达但报错的用黄色标出）。
 
