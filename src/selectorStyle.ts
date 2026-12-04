@@ -1549,14 +1549,46 @@ async function planKiroAgentBackend(enabled: boolean, usageOnly = false): Promis
 type KiroRefreshOutcome = { kind?: string; models?: unknown };
 type KiroModelConfigProvider = {
   refreshWithOutcome?: (opts?: { signal?: AbortSignal; force?: boolean; trigger?: string }) => Promise<KiroRefreshOutcome | undefined>;
-  refresh?: (opts?: { force?: boolean }) => Promise<unknown>;
+  refresh?: (opts?: { signal?: AbortSignal; force?: boolean }) => Promise<unknown>;
+  getAvailableModels?: () => unknown;
 };
 
-function outcomeModelCount(outcome: KiroRefreshOutcome | undefined): string {
-  const m = outcome?.models;
-  if (Array.isArray(m)) return String(m.length);
-  if (typeof m === "number") return String(m);
-  return "?";
+function registryModelIds(provider: KiroModelConfigProvider): string[] | undefined {
+  const catalog = provider.getAvailableModels?.() as { models?: unknown } | undefined;
+  if (!Array.isArray(catalog?.models)) return undefined;
+  const ids: string[] = [];
+  for (const row of catalog.models) {
+    const id = row?.id ?? row?.modelId;
+    if (typeof id !== "string" || !id) return undefined;
+    if (!id.startsWith("a2k-group:")) ids.push(id);
+  }
+  return ids;
+}
+
+function registryMatches(ids: readonly string[] | undefined, expected: readonly string[] | undefined): boolean {
+  if (!expected) return true;
+  if (!ids) return false;
+  return ids.length === expected.length && expected.every((id, i) => ids[i] === id);
+}
+
+async function boundedRegistryRefresh(provider: KiroModelConfigProvider): Promise<string> {
+  const abort = new AbortController();
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<string>((resolve) => {
+    timer = setTimeout(() => {
+      resolve("aborted");
+      abort.abort();
+    }, 4_000);
+  });
+  try {
+    const job = typeof provider.refreshWithOutcome === "function"
+      ? provider.refreshWithOutcome({ signal: abort.signal, force: true, trigger: "explicit" })
+          .then((outcome) => typeof outcome?.kind === "string" ? outcome.kind : "unknown")
+      : provider.refresh!({ signal: abort.signal, force: true }).then(() => "legacy");
+    return await Promise.race([job, timeout]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 /**
@@ -1566,7 +1598,7 @@ function outcomeModelCount(outcome: KiroRefreshOutcome | undefined): string {
  * 本扩展靠 package.json `extensionDependencies: ["kiro.kiroAgent"]` 被并进同一组（4.13.45）。钩子不在时返回 false，
  * 调用方据此退回「提示重载窗口」。
  */
-export async function triggerKiroModelRefresh(): Promise<boolean> {
+export async function triggerKiroModelRefresh(expectedModelIds?: readonly string[]): Promise<boolean> {
   const provider = (globalThis as unknown as { __kiroModelConfigProvider?: KiroModelConfigProvider }).__kiroModelConfigProvider;
   const hasOutcome = !!provider && typeof provider.refreshWithOutcome === "function";
   const hasRefresh = !!provider && typeof provider.refresh === "function";
@@ -1574,25 +1606,29 @@ export async function triggerKiroModelRefresh(): Promise<boolean> {
     info("Channel A: 通道 A 钩子不可达（未并组或未打补丁）——globalThis.__kiroModelConfigProvider 缺失或没有 refresh 方法");
     return false;
   }
-  try {
-    if (hasOutcome) {
-      const outcome = await provider!.refreshWithOutcome!({ force: true, trigger: "explicit" });
-      const kind = typeof outcome?.kind === "string" ? outcome.kind : "unknown";
-      const models = outcomeModelCount(outcome);
+  // Kiro 即便 force=true 也会先复用已经在途的刷新；另一个窗口作 CPS owner 时，
+  // 那轮可能早于设置传播。只在返回旧名单/缓存时重试一次，不无界重拉。
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const kind = await boundedRegistryRefresh(provider!);
       if (kind === "failed" || kind === "aborted") {
-        warn(`Channel A: refreshWithOutcome({force:true}) kind=${kind} models=${models}; falling back to reload prompt`);
+        warn(`Channel A: refresh kind=${kind}; falling back to reload prompt`);
         return false;
       }
-      info(`Channel A: refreshWithOutcome({force:true,trigger:"explicit"}) kind=${kind} models=${models}`);
-      return true;
+      const ids = registryModelIds(provider!);
+      const isFresh = kind === "updated" || kind === "legacy" || (kind === "served-empty" && ids?.length === 0);
+      if (isFresh && registryMatches(ids, expectedModelIds)) {
+        info(`Channel A: Kiro registry refreshed kind=${kind} models=${ids?.length ?? "?"}`);
+        return true;
+      }
+      warn(`Channel A: registry not confirmed kind=${kind} models=${ids?.length ?? "?"} expected=${expectedModelIds?.length ?? "?"} attempt=${attempt + 1}`);
+    } catch (e) {
+      warn("Channel A: refresh threw:", e);
+      return false;
     }
-    await provider!.refresh!({ force: true });
-    info("Channel A: refresh({force:true}) succeeded (provider has no refreshWithOutcome)");
-    return true;
-  } catch (e) {
-    warn("Channel A: refresh threw:", e);
-    return false;
+    if (attempt === 0) await new Promise<void>((resolve) => setTimeout(resolve, 200));
   }
+  return false;
 }
 
 // ============================================================================

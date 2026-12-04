@@ -5,11 +5,11 @@
 <h1 align="center">API4Kiro</h1>
 
 <p align="center">
-  <a href="https://github.com/yourhoneypomelo-cell/API4Kiro/releases/latest"><img src="https://img.shields.io/github/v/release/yourhoneypomelo-cell/API4Kiro?label=release&color=7c3aed" alt="Release"></a>
-  <a href="https://github.com/yourhoneypomelo-cell/API4Kiro/actions/workflows/ci.yml"><img src="https://github.com/yourhoneypomelo-cell/API4Kiro/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/yourhoneypomelo-cell/API4Kiro/releases"><img src="https://img.shields.io/github/downloads/yourhoneypomelo-cell/API4Kiro/total?color=7c3aed" alt="Downloads"></a>
+  <a href="https://github.com/mixgreen/API4Kiro/releases/latest"><img src="https://img.shields.io/github/v/release/mixgreen/API4Kiro?label=release&color=7c3aed" alt="Release"></a>
+  <a href="https://github.com/mixgreen/API4Kiro/actions/workflows/ci.yml"><img src="https://github.com/mixgreen/API4Kiro/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/mixgreen/API4Kiro/releases"><img src="https://img.shields.io/github/downloads/mixgreen/API4Kiro/total?color=7c3aed" alt="Downloads"></a>
   <img src="https://img.shields.io/badge/Kiro-1.0.411%20%E2%80%93%201.2.56-7c3aed" alt="Kiro">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/yourhoneypomelo-cell/API4Kiro" alt="License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/mixgreen/API4Kiro" alt="License"></a>
 </p>
 
 把多家 API 聚合接入 [Kiro](https://kiro.dev) IDE：厂商账号登录（Kimi / Codex / xAI / Antigravity / Anthropic / Kiro 官方多账号）、第三方 Key、自定义端点（Anthropic Messages / OpenAI Chat Completions / OpenAI Responses / Gemini 四种格式）；所有渠道的模型合并进 Kiro 的模型选择器、按模型自动路由，支持 Key 池轮换与冷却、思考档位、模型测活、本地用量账本、Context Usage 真实窗口、提示词注入，改动无需重载即静默同步到 Kiro。
@@ -40,9 +40,11 @@
 
 ## 快速开始
 
+此 fork 的「检查更新」只查看 [mixgreen 的 Releases](https://github.com/mixgreen/API4Kiro/releases)，不再用上游安装包覆盖 fork 的修复。若没有对应的 Release，请用交付的 VSIX，或从 fork 源码构建。
+
 ```bash
-# 1. 到 Releases 下载最新 api2kiro-dual-<version>.vsix
-#    https://github.com/yourhoneypomelo-cell/API4Kiro/releases/latest
+# 1. 获取 fork 的 api2kiro-dual-<version>.vsix（如已发布，可到 Releases 下载）
+#    https://github.com/mixgreen/API4Kiro/releases/latest
 # 2. 安装（也可在 Kiro 扩展面板右上角 ··· → 「从 VSIX 安装」）
 kiro --install-extension api2kiro-dual-<version>.vsix --force
 # 3. Kiro 内 Ctrl/Cmd+Shift+P → Developer: Reload Window
@@ -59,7 +61,7 @@ kiro --install-extension api2kiro-dual-<version>.vsix --force
 2. **模型** 页勾选要进入 Kiro 的模型（严格 opt-in，未勾选的不会出现在 Kiro 里）
 3. **设置** 页打开「启用代理」→ 按提示重载窗口一次
 
-之后增删模型、调整顺序都会静默同步到 Kiro 右侧的模型选择器，不再需要重载。
+侧栏保存选择与 Kiro 聊天框接收新列表是两步。扩展会尝试无重载同步；若原生刷新没有确认收到新增模型，先等当前任务结束，再用命令面板的 `Developer: Reload Window` 重载，打开聊天框右下角选择器核对。仅看到侧栏中的模型，不算原生选择器已更新。
 
 > 需要 Kiro IDE（本扩展声明依赖内置的 `kiro.kiroAgent`），纯 VS Code 中不会激活。Kiro 1.0.411 / 1.0.437 / 1.1.14 上做过真机手测；1.2.56 **只按文件结构在离线夹具上验证过**（
 `node dev/verify-selector-patch.js` / `node dev/verify-startup-race.js` 的只读副本夹具），未在运行中的 1.2.56 里逐项手测。1.1.14 起 Kiro 把聊天界面拆到 `kiro-ui-session-details`，两份 chunk 各自独立压缩、补丁逐份覆盖；1.2 起模型选择器改为带搜索的模型面板，补丁按两代结构分别适配。
@@ -76,6 +78,8 @@ kiro --install-extension api2kiro-dual-<version>.vsix --force
 **Codex（4.13.73）**：在「模型 → 添加模型」查看内置目录（含 GPT-6.2 Astra / Sol）和在线补充，点「重新拉取」刷新。不论在线只返回部分模型、返回空列表还是拉取失败，都保留内置目录和已保存的选择，不自动改默认模型。可选不代表账号有调用权限；实际调用可在提供商面板测活。
 
 每个渠道可单独设置：协议与子模式（`anthropic` 的 kiro 深度兼容 / official 直通；`openai` 的 chat / responses）、精确前缀 `exactBase`、模型 ID 映射 `modelMapping`、能力覆盖 `modelOverrides`（图片 / 推理）、白名单 `enabledModels`、兜底模型、Logo。面板里还能对草稿渠道**测延迟 / 拉取模型 / 测活**（并发 3，可达但报错的用黄色标出）。
+
+如果显式加入了某个模型，选中它时只按明确配置的模型映射改名，不会被渠道的兜底模型静默替换。
 
 少数渠道还要求客户端自带特定请求头，本扩展自动补上、无需手配 —— **OpenCode Go**（`opencode.ai/zen/go`）要求 `x-opencode-session`，否则一律 400 `Request is missing x-opencode-session and cannot be routed efficiently`，于是填对 Key 也连不上（**4.13.62** 修）。会话 id 由「安装级随机前缀 + Kiro 的会话 id」拼成：同一会话每轮一致（上游靠它做路由亲和与提示缓存），不同会话 / 不同安装互不相同；同时在发往该通道的请求上补一个自报家门的 `User-Agent`（Node 的 `http` 默认不发 UA，之前在上游眼里是匿名客户端）。同域另一条通道 Zen 本体（`opencode.ai/zen/v1`）不需要这个头，不会被顺带发过去。命中判断认端点（预设 `md:opencode-go`，或 host 为 `opencode.ai` 且路径为 `/zen/go`），所以预设地址被改到自建中转时同样生效；纯手填的**其它域名**中转不在命中范围内。
 
@@ -394,7 +398,7 @@ API4Kiro/
 ## 从源码构建
 
 ```bash
-git clone https://github.com/yourhoneypomelo-cell/API4Kiro.git
+git clone https://github.com/mixgreen/API4Kiro.git
 cd API4Kiro
 npm ci
 npm run compile          # tsc 类型检查

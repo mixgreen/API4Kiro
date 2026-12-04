@@ -272,6 +272,8 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   private mcpCcScan?: CcSwitchMcpScan;
   /** 两份 mcp.json 所在目录的监视器：外部（Kiro / 编辑器）改动 → 300 ms 后重推列表 */
   private mcpWatcher?: McpWatcher;
+  /** 这些消息读写同一份 providers 列表，防止双击/连续添加时用旧快照覆盖前一次写入。 */
+  private modelEditQueue: Promise<void> = Promise.resolve();
 
   constructor(context: vscode.ExtensionContext, getPorts: () => PortInfo) {
     this.context = context;
@@ -331,7 +333,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     // 只放开 assets/：provider 图标 SVG 从这里以 webview URI 加载（CSS mask）
     view.webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(this.context.extensionUri, "assets")] };
     view.webview.html = this.html(view.webview);
-    view.webview.onDidReceiveMessage((msg) => this.onMessage(msg));
+    view.webview.onDidReceiveMessage((msg) => this.dispatchMessage(msg));
     view.onDidChangeVisibility(() => {
       if (view.visible) {
         this.retryTokenStoreRead();
@@ -377,6 +379,19 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   /** 标题栏 / 设置页「检查更新」共用：查 GitHub 最新 Release → 有新版就下载、校验、安装、提示重载。 */
   async checkUpdate(): Promise<void> {
     await installLatestFromGitHub(this.context, { toast: (k, m) => this.toast(k, m) });
+  }
+
+  private dispatchMessage(msg: { type: string; [k: string]: unknown }): Promise<void> {
+    if (!["setModelEnabled", "setAllModelsEnabled", "removeModels", "setModelOverride", "syncKiroModels"].includes(msg.type)) {
+      return this.onMessage(msg);
+    }
+    this.modelEditQueue = this.modelEditQueue.then(() => this.onMessage(msg)).catch((e) => {
+      error("model picker change failed:", e);
+      this.toast("error", "未能保存或同步模型，请重试");
+      this.postState();
+      void this.refresh(false);
+    });
+    return this.modelEditQueue;
   }
 
   private async onMessage(msg: { type: string; [k: string]: unknown }): Promise<void> {
@@ -769,12 +784,8 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
           break;
         }
         this.selfWriteUntil = Date.now() + 1500;
-        let settleChannelA!: (ok: boolean) => void;
-        this.channelA = new Promise<boolean>((resolve) => (settleChannelA = resolve));
         const r = await clearContextWindowOverrides();
-        void vscode.commands
-          .executeCommand<boolean>("api2kiroDual.refreshActiveSession")
-          .then((ok) => settleChannelA(ok === true), () => settleChannelA(false));
+        this.syncNativePicker();
         this.postCtxWindows();
         if (!r.settingsOk) {
           this.toast("error", "已本地记录，但写入 Kiro 设置失败:" + (r.error || "未知错误"));
@@ -1063,6 +1074,16 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
       case "refresh":
         void this.refresh();
         break;
+
+      case "syncKiroModels": {
+        if (!isEnabled()) {
+          this.toast("error", "请先开启 API4Kiro 代理");
+          break;
+        }
+        const ok = await vscode.commands.executeCommand<boolean>("api2kiroDual.refreshActiveSession");
+        if (ok) this.toast("ok", "Kiro 已接收模型名单");
+        break;
+      }
 
       // 「添加模型」弹窗打开时：过了 60s 缓存的渠道重拉一遍，候选池不落后于上游新增的模型
       case "refreshSoft":
@@ -1779,11 +1800,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
    */
   private async persist(list: ProviderConfig[], okMsg: string, light = false): Promise<void> {
     // 标记：接下来那次 onDidChangeConfiguration 回调是我们自己写的，别再全量刷新一遍。
-    // 通道 A 的结果也在这里登记（写 settings 之前就建好 promise）：不管配置回调先到还是 persist 先跑完，
-    // extension.ts 拿到的都是「这一次变更」的刷新结果，用它决定要不要提示重载，而不再自己刷第二次。
     this.selfWriteUntil = Date.now() + 1500;
-    let settleChannelA!: (ok: boolean) => void;
-    this.channelA = new Promise<boolean>((resolve) => (settleChannelA = resolve));
     const r = await saveProviders(list);
     const keyFailed = r.keySlotsFailed?.length || 0;
     if (r.ok && keyFailed === 0) {
@@ -1797,35 +1814,32 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
       this.toast("error", "已本地保存并生效；但未写入 Kiro 设置:" + (r.error || "未知错误"));
     }
     this.postState();
-    // 方案 1（通道 A）：模型列表变动后，静默通知 Kiro 刷新当前会话与模型选择器，无需手动 Reload Window
-    void vscode.commands
-      .executeCommand<boolean>("api2kiroDual.refreshActiveSession")
-      .then((ok) => settleChannelA(ok === true), () => settleChannelA(false));
+    // 刷新命令会先读取保存后的对外名单，再验证 Kiro registry；不再让旧缓存的路由重算与 Kiro 抢顺序。
+    this.syncNativePicker();
     if (light) {
-      // 路由表要跟勾选走（CPS 广播 / KRS 路由都读 mergedCache），但只重算不重拉。
-      void fetchAllModels(false).catch(() => undefined);
       void this.refresh(false);
       return;
     }
-    void fetchAllModels(true).catch(() => undefined);
     void this.refresh(true);
+  }
+
+  private syncNativePicker(): void {
+    void vscode.commands.executeCommand<boolean>("api2kiroDual.refreshActiveSession").then(
+      undefined, (e) => warn("Kiro picker refresh command failed:", e)
+    );
   }
 
   /**
    * 上下文挡位覆盖（4.13.55）：写设置 + 通道 A，走与 persist 相同的自写窗口——onConfigChanged 看到 isSelfWrite 只推派生
-   * 数据、拿这里登记的通道 A 结果，不再重拉全部 /models、不重复刷 Kiro。`tokens` 恰是解析值（自动值）时按清除覆盖处理。
+   * 数据、不再重拉全部 /models、不重复刷 Kiro。`tokens` 恰是解析值（自动值）时按清除覆盖处理。
    * 面板下拉（origin=panel）与聊天框下拉（origin=chat，经 extension.ts 的 globalThis 钩子）都走这里。
    */
   async applyContextWindowOverride(modelId: string, tokens: number | null, origin: "panel" | "chat"): Promise<{ settingsOk: boolean; error?: string }> {
     const row = contextWindowRows().find((r) => r.kiroId === modelId);
     const next = tokens && row && tokens === row.info.resolved ? null : tokens;
     this.selfWriteUntil = Date.now() + 1500;
-    let settleChannelA!: (ok: boolean) => void;
-    this.channelA = new Promise<boolean>((resolve) => (settleChannelA = resolve));
     const r = await setContextWindowOverride(modelId, next);
-    void vscode.commands
-      .executeCommand<boolean>("api2kiroDual.refreshActiveSession")
-      .then((ok) => settleChannelA(ok === true), () => settleChannelA(false));
+    this.syncNativePicker();
     if (!row) {
       warn(`context window override (${origin}): ${modelId} is not in the current Kiro list; stored anyway`);
     }
@@ -1860,17 +1874,10 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
 
   /** 我们自己写 settings 的时间窗，期间到来的配置变更回调不再触发全量刷新。 */
   private selfWriteUntil = 0;
-  /** 最近一次 persist 触发的通道 A 刷新结果（true = Kiro 已静默刷新，不必提示重载）。 */
-  private channelA: Promise<boolean> = Promise.resolve(false);
 
   /** 外部（extension.ts 的 onDidChangeConfiguration）调用：是否是面板自己刚写的。 */
   isSelfWrite(): boolean {
     return Date.now() < this.selfWriteUntil;
-  }
-
-  /** 外部调用：面板刚写 settings 时那次通道 A 的结果；不在自写窗口内返回 undefined（由调用方自己触发刷新）。 */
-  channelAResult(): Promise<boolean> | undefined {
-    return this.isSelfWrite() ? this.channelA : undefined;
   }
 
   postAll(): void {
@@ -3740,6 +3747,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
         <h3>Kiro 模型列表</h3>
         <div class="hright">
           <span class="muted" id="modelSummary">--</span>
+          <button class="btn btn-ghost btn-sm" id="syncKiroModels" title="让 Kiro 重新读取模型；若无法确认，会提示重载窗口">同步到右下角</button>
           <button class="btn btn-ghost btn-sm" id="editModels" title="批量编辑：勾选要移出 Kiro 列表的模型">编辑</button>
         </div>
       </div>
@@ -6808,6 +6816,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     fitModalContent();
   }
   $('showAddModel').addEventListener('click', openAddModelModal);
+  $('syncKiroModels').addEventListener('click', () => vscode.postMessage({ type: 'syncKiroModels' }));
 
   $('enable').addEventListener('change', (e) => vscode.postMessage({ type: 'toggleEnabled', enabled: e.target.checked }));
   $('showAdd').addEventListener('click', openSelectModal);

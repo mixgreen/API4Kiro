@@ -13,6 +13,15 @@ const U = require("./.build/updateChecker.js");
 
 const sha = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
 
+test("fork 的检查更新、Release 页面与扩展清单使用同一仓库", () => {
+  const manifest = require("../package.json");
+  assert.equal(U.GITHUB_URL, "https://github.com/mixgreen/API4Kiro");
+  assert.equal(manifest.repository.url, U.GITHUB_URL + ".git");
+  assert.equal(manifest.homepage, U.GITHUB_URL + "#readme");
+  assert.equal(manifest.bugs.url, U.GITHUB_URL + "/issues");
+  assert.equal(U.GITHUB_LATEST_RELEASE_API, "https://api.github.com/repos/mixgreen/API4Kiro/releases/latest");
+});
+
 // ------------------------------------------------------------------ 纯函数
 
 test("parseSha256：纯 hex / 大写 / sha256sum 行 / * 标记；长度不对与空串一律拒绝", () => {

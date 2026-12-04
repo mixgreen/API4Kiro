@@ -187,7 +187,7 @@ export function qualifyModelId(id: string, providerId: string): string {
 }
 /**
  * 拆 `<id>@<providerId>`。尾巴是已知 provider → 限定；尾巴长得像我们生成的 provider id
- * （p12 / legacy-xxx）但 provider 已删 → 仍去掉限定（旧会话带着它发请求，至少裸 id 还能按常规路由）；
+ * （p12 / legacy-xxx）但 provider 已删 → 仍保留解析后的渠道限定，KRS 会拒绝把旧会话转给其他渠道；
  * 其它情况（模型 id 本身含 @）当纯 id。
  */
 export function splitQualifiedModelId(kiroId: string): { modelId: string; providerId?: string } {

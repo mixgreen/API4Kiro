@@ -8,6 +8,8 @@ const { boot } = require("./helpers");
 const { getVendor, parseCodexAccountModels } = require("./.build/oauth/vendors.js");
 const { codexModelListSource, fetchProviderModels, providerForModel } = require("./.build/modelStore.js");
 const { CpsProxyServer } = require("./.build/cpsServer.js");
+const { KrsProxyServer } = require("./.build/krsServer.js");
+const { mapResponsesEffort } = require("./.build/responsesTranslate.js");
 const { SidebarProvider } = require("./.build/sidebar.js");
 const upstream = require("./.build/upstream.js");
 
@@ -161,4 +163,58 @@ test("Codex 在线目录读取可见 slug、实际窗口和思考档位，不读
   assert.deepEqual(entries[0].effortLevels, ["high", "xhigh"]);
   assert.equal(entries[0].defaultEffortLevel, "high");
   assert.throws(() => parseCodexAccountModels({ models: [{ name: "wrong shape" }] }), /ID/);
+});
+
+test("Codex 热缓存沿用在线元数据，但立即采用最新模型勾选，并隔离换账号", async (t) => {
+  const p = { id: "p27", name: "Codex test", oauthVendor: "codex", protocol: "openai", auth: "oauth",
+    openaiApi: "responses", enabled: true, baseUrl: getVendor("codex").baseUrl, enabledModels: [SOL] };
+  const h = await boot({ settings: { providers: [p] } }).init();
+  const tok = { accessToken: "synthetic-token", plan: "plus", expiresAt: Date.now() + 60000, updatedAt: Date.now() };
+  h.tokenStore.setToken(p.id, { ...tok, accountId: "fake-a" });
+  t.after(() => h.tokenStore.flushTokens());
+  const first = codexResponse(t, { models: [{ slug: NEW, visibility: "list" }] });
+  await fetchProviderModels(p, true);
+  const freshSelection = { ...p, enabledModels: [SOL, "added-while-cached"] };
+  assert.ok((await fetchProviderModels(freshSelection)).some((m) => m.id === "added-while-cached"));
+  const oldSelection = await fetchProviderModels(p);
+  assert.ok(!oldSelection.some((m) => m.id === "added-while-cached"));
+  assert.ok(oldSelection.some((m) => m.id === NEW));
+  assert.equal(first.mock.callCount(), 1);
+  first.mock.restore();
+
+  // 同一 provider id 下重新登录，不能在 60s 内沿用上个账号的发现。
+  h.tokenStore.setToken(p.id, { ...tok, accountId: "fake-b" });
+  const second = codexResponse(t, { models: [{ slug: "second-account-model", visibility: "list" }] });
+  const newAccount = await fetchProviderModels(p);
+  assert.equal(second.mock.callCount(), 1);
+  assert.ok(!newAccount.some((m) => m.id === NEW));
+  assert.ok(newAccount.some((m) => m.id === "second-account-model"));
+});
+
+test("动态 Codex 模型的 xhigh 档位写进实际 Responses 请求体", async (t) => {
+  const p = { id: "p28", name: "Codex test", oauthVendor: "codex", protocol: "openai", auth: "oauth",
+    openaiApi: "responses", enabled: true, baseUrl: getVendor("codex").baseUrl, enabledModels: [NEW] };
+  const h = await boot({ settings: { providers: [p] } }).init();
+  h.tokenStore.setToken(p.id, { accessToken: "synthetic-token", plan: "plus", expiresAt: Date.now() + 60000, updatedAt: Date.now() });
+  t.after(() => h.tokenStore.flushTokens());
+  codexResponse(t, { models: [{ slug: NEW, visibility: "list",
+    supported_reasoning_levels: [{ effort: "high" }, { effort: "xhigh" }] }] });
+  await fetchProviderModels(p, true);
+  const enrolled = h.providers.getProvider(p.id);
+  const list = await Object.create(CpsProxyServer.prototype).buildModelList();
+  const option = list.models.find((m) => m.modelId === NEW);
+  assert.deepEqual(option.additionalModelRequestFieldsSchema.properties.output_config.properties.effort.enum, ["high", "xhigh"]);
+
+  const routed = [];
+  const server = Object.assign(Object.create(KrsProxyServer.prototype), {
+    streamWithRetry: async (_res, protocol, url, _headers, body) => routed.push({ protocol, url, body: JSON.parse(body) }),
+  });
+  const query = { conversationState: { conversationId: "effort-fixture", currentMessage: { userInputMessage: {
+    modelId: NEW, content: "synthetic input", additionalModelRequestFields: { output_config: { effort: "xhigh" } },
+  } } } };
+  await server.dispatchResponses({}, query, "effort-fixture", NEW, enrolled, "0.0.1",
+    { credential: h.providers.credentialsOf(enrolled)[0], convId: "effort-fixture" });
+  assert.equal(routed[0].body.model, NEW);
+  assert.equal(routed[0].body.reasoning.effort, "xhigh");
+  assert.equal(mapResponsesEffort("xhigh", "gpt-unknown-fixture"), "high", "没有渠道声明时保持通用降级");
 });

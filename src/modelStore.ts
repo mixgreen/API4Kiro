@@ -27,6 +27,7 @@ import { getContextWindowOverride } from "./config";
 import { ContextWindowInfo, resolveContextWindow } from "./contextWindow";
 import { VendorModel, getVendor } from "./oauth/vendors";
 import { ensureAccessToken, vendorModelsFor } from "./oauth";
+import { getToken, OAuthToken } from "./oauth/tokenStore";
 
 /** OAuth 厂商内置目录里对该模型的能力声明（介于用户覆盖与 models.dev 之间）。 */
 function vendorModelFor(p: ProviderConfig | undefined, modelId: string): VendorModel | undefined {
@@ -61,7 +62,7 @@ function upstreamModelFor(p: ProviderConfig | undefined, modelId: string): Relay
   if (!p) {
     return undefined;
   }
-  const list = caches.get(p.id)?.models;
+  const list = providerModelCache(p)?.models;
   if (!list || list.length === 0) {
     return undefined;
   }
@@ -214,16 +215,35 @@ export const EFFORT_SUFFIX_RE = /-(none|low|medium|high|xhigh|max)$/i;
 export const BUDGET_EFFORT_LEVELS = ["low", "medium", "high", "xhigh", "max"] as const;
 
 interface ProviderCache {
+  // Codex 只缓存在线结果；内置目录与 enabledModels 在读取时合并，不能让网络 TTL 锁住本地选择。
   models: RelayModel[];
   time: number;
   codexSource?: "online" | "builtin";
+  codexAccount?: string;
 }
 
 const caches = new Map<string, ProviderCache>();
 const MODEL_TTL_MS = 60000;
 
+function isCodexProvider(p: ProviderConfig): boolean {
+  return isOAuthProvider(p) && p.oauthVendor === "codex";
+}
+
+function codexAccountStamp(token: OAuthToken | undefined): string {
+  return token ? JSON.stringify([token.accountId, token.plan, token.updatedAt]) : "";
+}
+
+function providerModelCache(p: ProviderConfig): ProviderCache | undefined {
+  const cached = caches.get(p.id);
+  if (isCodexProvider(p)) {
+    return cached?.codexSource && cached.codexAccount === codexAccountStamp(getToken(p.id)) ? cached : undefined;
+  }
+  return cached?.codexSource ? undefined : cached;
+}
+
 export function codexModelListSource(providerId: string): ProviderCache["codexSource"] {
-  return caches.get(providerId)?.codexSource;
+  const cached = caches.get(providerId);
+  return cached?.codexAccount === codexAccountStamp(getToken(providerId)) ? cached?.codexSource : undefined;
 }
 
 /** 合并后的全量缓存（含 providerId），供无 fetch 的同步查询。 */
@@ -436,8 +456,11 @@ function withBudget<T>(task: Promise<T>, ms: number, fallback: () => T): Promise
  * （名字就是 id，上下文窗口查能力目录）；再否则 models.dev 登记的清单。
  */
 function stubModels(p: ProviderConfig): RelayModel[] {
-  const cached = caches.get(p.id);
-  if (cached && (cached.models.length || cached.codexSource === "online")) {
+  const cached = providerModelCache(p);
+  if (isCodexProvider(p)) {
+    return mergeCodexCatalog(codexBaseline(p), cached?.models || []);
+  }
+  if (cached?.models.length) {
     return cached.models;
   }
   const picked = (p.enabledModels || []).filter((id) => typeof id === "string" && id.trim());
@@ -452,19 +475,21 @@ function stubModels(p: ProviderConfig): RelayModel[] {
 
 /** 拉一个 provider 的模型列表（60s 缓存）。 */
 export async function fetchProviderModels(p: ProviderConfig, force = false): Promise<RelayModel[]> {
-  const cache = caches.get(p.id);
+  const cache = providerModelCache(p);
   const now = Date.now();
-  if (!force && cache && (cache.models.length > 0 || cache.codexSource === "online") && now - cache.time < MODEL_TTL_MS) {
-    return cache.models;
+  if (!force && cache && (cache.models.length > 0 || cache.codexSource) && now - cache.time < MODEL_TTL_MS) {
+    return isCodexProvider(p) ? mergeCodexCatalog(codexBaseline(p), cache.models) : cache.models;
   }
   const url = resolveApiUrl(p, "/models");
   if (isOAuthProvider(p)) {
     // 登录类厂商多半没有 /models：以内置目录为底；厂商声明可试的再拉一次合并（拉不到就算）。
     const spec = getVendor(p.oauthVendor);
+    let codexAccount = spec?.id === "codex" ? codexAccountStamp(getToken(p.id)) : undefined;
     // 厂商自带在线清单（Kiro 官方 ListAvailableModels）：拉到了就整个用它（含官方 schema / 限长），拉不到退回内置目录
     if (spec?.listModels) {
       try {
         const tok = await ensureAccessToken(p);
+        if (spec.id === "codex") codexAccount = codexAccountStamp(tok);
         const live = await spec.listModels(tok);
         if (live.length || spec.id === "codex") {
           const discovered: RelayModel[] = live.map((m) => ({
@@ -483,8 +508,14 @@ export async function fetchProviderModels(p: ProviderConfig, force = false): Pro
             upstreamReasoning: m.reasoning,
             requestFieldsSchema: m.requestFieldsSchema,
           }));
-          const models = spec.id === "codex" ? mergeCodexCatalog(codexBaseline(p), discovered) : discovered;
-          caches.set(p.id, { models, time: Date.now(), codexSource: spec.id === "codex" ? "online" : undefined });
+          if (spec.id === "codex") {
+            // 拉取中切换账号：旧账号的在线清单不能写入新账号的缓存或返回给调用方。
+            if (codexAccount !== codexAccountStamp(getToken(p.id))) return stubModels(p);
+            caches.set(p.id, { models: discovered, time: Date.now(), codexSource: "online", codexAccount });
+            return mergeCodexCatalog(codexBaseline(p), discovered);
+          }
+          const models = discovered;
+          caches.set(p.id, { models, time: Date.now() });
           debug(`provider ${p.id} live vendor models`, { count: models.length });
           return models;
         }
@@ -507,7 +538,12 @@ export async function fetchProviderModels(p: ProviderConfig, force = false): Pro
         debug(`provider ${p.id} /models (oauth) skipped:`, (e as Error).message);
       }
     }
-    caches.set(p.id, { models: base, time: Date.now(), codexSource: spec?.id === "codex" ? "builtin" : undefined });
+    if (spec?.id === "codex") {
+      if (codexAccount !== codexAccountStamp(getToken(p.id))) return stubModels(p);
+      caches.set(p.id, { models: [], time: Date.now(), codexSource: "builtin", codexAccount });
+      return base;
+    }
+    caches.set(p.id, { models: base, time: Date.now() });
     return base;
   }
   if (!p.apiKey || !url) {
@@ -692,10 +728,7 @@ export function providerForModel(modelId: string): ProviderConfig | undefined {
   // 带渠道限定的 id（<id>@<providerId>，见 kiroModelIds）：归属就写在 id 里
   const q = splitQualifiedModelId(String(modelId || ""));
   if (q.providerId) {
-    const owner = getProvider(q.providerId);
-    if (owner && owner.enabled) {
-      return owner;
-    }
+    return getActiveProviders().find((p) => p.id === q.providerId);
   }
   const id = q.modelId.toLowerCase();
   const base = id.replace(EFFORT_SUFFIX_RE, "");
@@ -718,7 +751,8 @@ export function providerForModel(modelId: string): ProviderConfig | undefined {
   // 再查各 provider 的原始列表：用户在模型页取消了某模型的勾选，但 Kiro 里已开的
   // 会话仍会带这个 id 发请求——它该继续发到原来的上游，而不是掉到兜底 provider。
   for (const p of getActiveProviders()) {
-    const raw = caches.get(p.id)?.models || [];
+    const cache = providerModelCache(p);
+    const raw = isCodexProvider(p) ? mergeCodexCatalog(codexBaseline(p), cache?.models || []) : cache?.models || [];
     if (raw.some(match)) {
       return p;
     }
@@ -749,6 +783,11 @@ export function hasEffortVariant(providerId: string, base: string, effort: strin
   const target = `${b}-${e}`;
   const list = caches.get(providerId)?.models || [];
   return list.some((m) => m.id.toLowerCase() === target);
+}
+
+/** 与 CPS 一致：目录未声明时，Responses 可保留该渠道在线明确发布的推理档位。 */
+export function nativeEffortLevelsFor(p: ProviderConfig, modelId: string): readonly string[] | undefined {
+  return upstreamModelFor(p, modelId)?.effortLevels;
 }
 
 /** 上游是否存在 `<base>-thinking` 变体。 */

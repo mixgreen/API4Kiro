@@ -18,7 +18,8 @@ import * as path from "path";
 import * as zlib from "zlib";
 import { info, warn, error as logError } from "./log";
 
-export const GITHUB_OWNER = "yourhoneypomelo-cell";
+// 本 fork 的检查更新不能追随上游 Release，否则可能覆盖仅在 fork 中的修复。
+export const GITHUB_OWNER = "mixgreen";
 export const GITHUB_REPO = "API4Kiro";
 export const GITHUB_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}`;
 export const GITHUB_RELEASES_URL = `${GITHUB_URL}/releases`;

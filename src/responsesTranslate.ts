@@ -27,7 +27,7 @@
 import { AnthropicJsonSchema, CwRequest, CwToolResult } from "./cwTypes";
 import { getMaxTokens, getOpenaiReasoningEffort } from "./config";
 import { ProviderConfig } from "./providers";
-import { EffortLevel, looksReasoningModel } from "./modelStore";
+import { EffortLevel, looksReasoningModel, nativeEffortLevelsFor } from "./modelStore";
 import { buildUserText, latestModelId, parseToolSpec, resolveModelForProvider, toolResultToText } from "./translate";
 import { activePromptText } from "./promptStore";
 import { declaredEffortValues } from "./thinkingPolicy";
@@ -231,15 +231,16 @@ export function buildResponsesRequest(req: CwRequest, provider: ProviderConfig):
 /**
  * Kiro 档位 → Responses `reasoning.effort`。
  *
- * Kiro 选择器里的档位来自目录声明（cpsServer.catalogEfforts），用户选中的值在目录声明里时
+ * Kiro 选择器优先用目录声明（cpsServer.catalogEfforts），其次用该渠道的在线档位。
+ * 用户选中的值在相应声明里时
  * **原样透传**——与 Chat 通路（openaiTranslate.applyOpenaiEffort）同一规则。此前这里无条件折成
  * low/medium/high：用户在 GPT-5.x 上选 xhigh / Max 实发 high，选 none 反而发成 high（default 分支）。
  *
  * 目录没声明时才折叠：none→low、xhigh/max→high（OpenAI 之外的 Responses 网关未必认 none / xhigh，
  * 而 Kiro 只会展示我们广播的档位，走到这里多半是换模型后沿用了上一轮的会话缓存档位）。
  */
-export function mapResponsesEffort(effort: EffortLevel, model: string): string {
-  const declared = declaredEffortValues(model);
+export function mapResponsesEffort(effort: EffortLevel, model: string, provider?: ProviderConfig): string {
+  const declared = declaredEffortValues(model) ?? (provider && nativeEffortLevelsFor(provider, model));
   if (declared && declared.includes(effort)) {
     return effort;
   }
@@ -259,7 +260,7 @@ export function mapResponsesEffort(effort: EffortLevel, model: string): string {
  * auto 时只对看着像推理模型的加；普通模型收到 reasoning 字段可能 400。
  * 顺带要 `summary:"auto"`，不然 Responses 默认不吐推理摘要，思考过程在 Kiro 里就看不见。
  */
-export function applyResponsesEffort(body: ResponsesRequest, effort: EffortLevel | undefined): void {
+export function applyResponsesEffort(body: ResponsesRequest, effort: EffortLevel | undefined, provider?: ProviderConfig): void {
   const pref = getOpenaiReasoningEffort();
   if (pref === "off") {
     return;
@@ -268,7 +269,7 @@ export function applyResponsesEffort(body: ResponsesRequest, effort: EffortLevel
     body.reasoning = { effort: pref, summary: "auto" };
     return;
   }
-  if (effort && looksReasoningModel(body.model)) {
-    body.reasoning = { effort: mapResponsesEffort(effort, body.model), summary: "auto" };
+  if (effort && looksReasoningModel(body.model, provider?.id)) {
+    body.reasoning = { effort: mapResponsesEffort(effort, body.model, provider), summary: "auto" };
   }
 }

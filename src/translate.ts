@@ -103,7 +103,7 @@ export function conversationId(req: CwRequest): string {
 
 /**
  * Kiro 选中的模型 ID → 该 provider 上游的真实模型 ID。
- * 先查 provider 自己的 modelMapping，再退到它的 defaultModel，最后原样返回。
+ * 显式映射优先；该渠道明确加入 Kiro 的模型保留选择，defaultModel 只对未显式加入的请求兜底。
  * 每个 provider 各带一张映射表，聚合场景下永远不会把 A 家的 id 发到 B 家。
  */
 export function resolveModelForProvider(p: ProviderConfig, kiroModelId: string): string {
@@ -115,6 +115,9 @@ export function resolveModelForProvider(p: ProviderConfig, kiroModelId: string):
   }
   if (mapping[bare]) {
     return mapping[bare];
+  }
+  if (p.enabledModels?.some((id) => id.toLowerCase() === bare.toLowerCase())) {
+    return bare;
   }
   if (p.defaultModel) {
     return p.defaultModel;

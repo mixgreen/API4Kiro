@@ -13,7 +13,8 @@ import { buildKiroProxyNotice } from "./kiroProxyNotice";
 import { CTX_CONFIG_ID, decodeCtxConfigValue } from "./contextWindow";
 import { checkForUpdate, GITHUB_URL, installLatestFromGitHub } from "./updateChecker";
 import { openInBrowser } from "./openBrowser";
-import { getActiveProviders, initApiKeySettings } from "./providers";
+import { getActiveProviders, initApiKeySettings, kiroModelIds } from "./providers";
+import { fetchAllModels, groupModelsByEffort } from "./modelStore";
 import { migrateApiKeysOnce } from "./apiKeys";
 import { initLog, showLog, info, error, warn, debug } from "./log";
 import { KrsProxyServer } from "./krsServer";
@@ -179,20 +180,14 @@ async function onConfigChanged(context: vscode.ExtensionContext, e: vscode.Confi
   }
   // provider 注册表改动会改变对外广播的模型列表。先走通道 A（钩子强刷 Kiro 模型注册中心，聊天保留），
   // 成功就不打扰用户；只有钩子不可达 / 刷新失败才退回「重载窗口」提示。
-  // 面板自写路径（sidebar.persist）已经对这次变更触发过一次通道 A，这里只拿它的结果、不再刷第二次；
-  // 外部改动（手改 settings.json / Settings Sync）才由这里触发。
+  // 面板自写路径已发刷新命令，命令自己处理重载提示；外部改动才由这里触发。
   // 不 await：Kiro 重拉列表要 1–3 秒，卡住配置回调链会让下一次勾选的 1.5 秒自写窗口过期，
   // 被误判成外部改动而多做一轮全量 /models 拉取。promptReload 自带 2 秒防抖，异步结算即可。
   const listAffecting = e.affectsConfiguration(`${CONFIG_NS}.providers`);
   // 上下文挡位覆盖（4.13.55）同样改变广播：tokenLimits.maxInputTokens 与 description 第 5 位都随它变。
   const ctxAffecting = e.affectsConfiguration(`${CONFIG_NS}.contextWindowOverrides`);
-  if ((listAffecting || ctxAffecting) && !enableChanged && isEnabled()) {
-    const pending = sidebar?.channelAResult() ?? triggerKiroModelRefresh();
-    void pending.then((refreshed) => {
-      if (!refreshed) {
-        promptReload(listAffecting ? "已更新 provider" : "已更新上下文挡位");
-      }
-    });
+  if ((listAffecting || ctxAffecting) && !enableChanged && isEnabled() && !sidebar?.isSelfWrite()) {
+    void refreshKiroModelsWithFallback();
   }
   updateStatusBar();
   // 面板自己刚写的 settings 会立刻触发本回调。它已经按需刷过了（勾选走轻量、改
@@ -400,13 +395,13 @@ let reloadTimer: NodeJS.Timeout | undefined;
  * 一直后延，等他停手 2 秒再弹。之前每点一次复选框就立刻弹一条，通知自己就是
  * "响应慢"观感的一大来源。
  */
-function promptReload(reason: string, effect = "Kiro 才会刷新模型列表"): void {
+function promptReload(reason: string, effect = "Kiro 才会刷新模型列表", stillNeeded = () => true): void {
   if (reloadTimer) {
     clearTimeout(reloadTimer);
   }
   reloadTimer = setTimeout(() => {
     reloadTimer = undefined;
-    if (reloadPrompted) {
+    if (reloadPrompted || !stillNeeded()) {
       return;
     }
     reloadPrompted = true;
@@ -418,11 +413,36 @@ function promptReload(reason: string, effect = "Kiro 才会刷新模型列表"):
       )
       .then((choice) => {
         reloadPrompted = false;
-        if (choice === "重新加载窗口") {
+        if (choice === "重新加载窗口" && stillNeeded()) {
           void vscode.commands.executeCommand("workbench.action.reloadWindow");
         }
       });
   }, 2000);
+}
+
+/** 先读取保存后的 CPS 名单，再核对 Kiro 自己的 registry，而不是把 hook 返回当作 UI 成功。 */
+export async function refreshSavedKiroModels(): Promise<boolean> {
+  if (!isEnabled()) return false;
+  try {
+    const models = await fetchAllModels(false);
+    const expected = kiroModelIds(groupModelsByEffort(models).map((g) => ({ id: g.baseId, providerId: g.providerId })));
+    return await triggerKiroModelRefresh(expected);
+  } catch (e) {
+    warn("could not verify model list before Kiro refresh:", e);
+    return false;
+  }
+}
+
+let latestPickerRefresh = 0;
+
+export async function refreshKiroModelsWithFallback(): Promise<boolean> {
+  const turn = ++latestPickerRefresh;
+  const refreshed = await refreshSavedKiroModels();
+  // 连续点两个模型时，不让上一轮过期的失败结论盖过最后一轮。
+  if (!refreshed && turn === latestPickerRefresh && isEnabled()) {
+    promptReload("未能确认 Kiro 右下角模型列表已同步", undefined, () => turn === latestPickerRefresh && isEnabled());
+  }
+  return refreshed;
 }
 
 function updateStatusBar(): void {
@@ -500,17 +520,8 @@ function registerCommands(context: vscode.ExtensionContext): void {
     }),
     vscode.commands.registerCommand("api2kiroDual.refreshActiveSession", async (): Promise<boolean> => {
       // 通道 A：通过后端 setter 钩子暴露的 modelConfigProvider 强刷 Kiro 模型注册中心（聊天内容保留）。
-      // 钩子不在（未与 kiro-agent 并组 / Kiro 未打补丁 / 尚未 Reload）时退回 focusChatInput 的软刷新，
-      // 并把 false 返回给调用方（sidebar.persist → onConfigChanged 据此决定是否提示重载）。
-      const refreshed = await triggerKiroModelRefresh();
-      if (!refreshed) {
-        try {
-          await vscode.commands.executeCommand("kiroAgent.focusChatInput");
-        } catch {
-          // 静默兜底
-        }
-      }
-      return refreshed;
+      // 对不上就提示用户主动重载，不靠 focusChatInput 假装刷新；也覆盖没有配置变更事件的手动重试。
+      return refreshKiroModelsWithFallback();
     }),
     vscode.commands.registerCommand("api2kiroDual.openGitHub", async () => {
       const ok = await openInBrowser(GITHUB_URL);

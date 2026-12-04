@@ -46,6 +46,7 @@ import {
   isOAuthProvider,
   overrideFor,
   providerMissing,
+  qualifyModelId,
   resolveApiUrl,
   splitQualifiedModelId,
   tokenKeyOf,
@@ -495,13 +496,18 @@ export class KrsProxyServer {
    * 决定这次请求发给哪个 provider。
    *
    * 优先级（高到低）：
-   *  1. 只有一个启用 provider → 就用它；
-   *  2. 模型 id 在合并缓存里属于哪个 provider（冷启动缓存为空时先拉一次）；
-   *  3. 用户在某个 provider 的 modelMapping 里显式写了这个 id → 用那个 provider；
-   *  4. 兜底：第一个启用 provider。
+   *  1. 带明确渠道限定 → 只用该渠道；失效时不能把对话发给别人；
+   *  2. 只有一个启用 provider → 就用它；
+   *  3. 模型 id 在合并缓存里属于哪个 provider（冷启动缓存为空时先拉一次）；
+   *  4. 用户在某个 provider 的 modelMapping 里显式写了这个 id → 用那个 provider；
+   *  5. 兜底：第一个启用 provider。
    */
   private async pickProvider(kiroModel: string): Promise<ProviderConfig | undefined> {
     const active = getActiveProviders();
+    const { providerId } = splitQualifiedModelId(kiroModel);
+    if (providerId) {
+      return active.find((p) => p.id === providerId);
+    }
     if (active.length === 0) {
       return undefined;
     }
@@ -510,8 +516,7 @@ export class KrsProxyServer {
     }
 
     // Kiro 的 Auto（自动选模型）只有 Kiro 官方后端认：有启用的 Kiro 官方渠道就优先交给它。
-    // 带了 @providerId 限定的按限定走，不在这里抢。
-    if (isAutoModelId(kiroModel) && !splitQualifiedModelId(kiroModel).providerId) {
+    if (isAutoModelId(kiroModel)) {
       const native = active.find(supportsAutoModel);
       if (native) {
         return native;
@@ -587,7 +592,8 @@ export class KrsProxyServer {
       const firstModel = targetProv?.enabledModels?.[0];
       if (firstModel) {
         info(`[KRS] 选中的是渠道分组标题「${targetProv.name}」，智能回落到该渠道首选模型「${firstModel}」`);
-        kiroModelRaw = firstModel;
+        const qualifiedFirstModel = qualifyModelId(firstModel, pid);
+        kiroModelRaw = qualifiedFirstModel;
         // 四个 build*Request 都经 latestModelId(req) 从请求体里取模型（当前消息优先，其次历史倒序），
         // 只改局部变量会把 a2k-group:… 原样发给上游 → 404。请求体里所有分组标题 id 一并改写
         // （Kiro 官方直通还会把历史 modelId 原样带过去）。
@@ -595,7 +601,7 @@ export class KrsProxyServer {
         for (const item of [...(state.history || []), ...(state.currentMessage ? [state.currentMessage] : [])]) {
           const uim = item.userInputMessage;
           if (uim && typeof uim.modelId === "string" && isGroupHeaderId(uim.modelId)) {
-            uim.modelId = firstModel;
+            uim.modelId = qualifiedFirstModel;
           }
         }
       } else {
@@ -612,7 +618,10 @@ export class KrsProxyServer {
     // 路由用 Kiro 给的完整 id（可能带 @providerId 渠道限定）；之后的能力判定 / 日志 / 记账都用裸 id
     const provider = await this.pickProvider(kiroModelRaw);
     if (!provider) {
-      this.writeSetupMessage(res, convId, "⚠️ 没有可用的 provider，请在面板中配置。");
+      const { providerId } = splitQualifiedModelId(kiroModelRaw);
+      this.writeSetupMessage(res, convId, providerId
+        ? "⚠️ 此对话所选的渠道不可用。为避免把对话发到其他渠道，本次没有发送。请重新选择模型，或在面板中恢复原渠道。"
+        : "⚠️ 没有可用的 provider，请在面板中配置。");
       return;
     }
 
@@ -969,7 +978,7 @@ export class KrsProxyServer {
   ): Promise<void> {
     const build = async (req: CwRequest) => {
       const body = buildResponsesRequest(req, provider);
-      applyResponsesEffort(body, await getSelectedEffort(req));
+      applyResponsesEffort(body, await getSelectedEffort(req), provider);
       this.adjustForVendor(provider, body, "responses");
       return body;
     };
